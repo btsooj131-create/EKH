@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Эх Хэл — Унших Чадварын Сорил, Үнэлгээний Платформ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Noto Serif', 'serif'],
+                    },
+                    colors: {
+                        paper: '#FAF8F5',
+                        navy: {
+                            800: '#1E3A8A',
+                            900: '#172554',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #F4F1EA; color: #1E293B; }
+        .reading-scroll::-webkit-scrollbar { width: 6px; }
+        .reading-scroll::-webkit-scrollbar-track { background: #EFECE6; border-radius: 8px; }
+        .reading-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 8px; }
+        .reading-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- ДЭЭД НАВИГАЦИЙН САМБАР -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="switchMode('student')">
+                    <div class="bg-emerald-600 p-2 rounded-xl shadow-inner">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">ЭХ ХЭЛ — УНШИХ ЧАДВАР</h1>
+                        <p class="text-[11px] text-slate-400">Суурь боловсролын улсын шалгалтын жишиг (1–9-р даалгавар • 15 оноо)</p>
+                    </div>
+                </div>
+
+                <!-- Үндсэн горим шилжүүлэгч -->
+                <nav class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
+                    <button id="btn-student-mode" onclick="switchMode('student')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow">
+                        🎓 Сурагч нэвтрэх / Бүртгүүлэх
+                    </button>
+                    <button id="btn-teacher-mode" onclick="switchMode('teacher')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
+                        <span>📊 Багшийн хяналтын самбар</span>
+                        <span id="nav-student-count" class="bg-slate-700 text-emerald-300 text-[11px] px-1.5 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                    <button onclick="toggleCriteriaModal(true)" class="ml-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-amber-300 hover:bg-slate-700 transition-all" title="Үнэлгээний шалгуур">
+                        ℹ️ Үнэлгээний шалгуур
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Мэдэгдлийн хэсэг (alert орлуулагч) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- ҮНДСЭН АГУУЛГА -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================================= -->
+        <!-- 1. СУРАГЧИЙН ГОРИМ                                        -->
+        <!-- ========================================================= -->
+        <section id="student-view" class="fade-in">
+            
+            <!-- АЛХАМ 1: Сурагч нэвтрэх / Бүртгүүлэх ба Хувилбар сонгох -->
+            <div id="student-setup-card" class="max-w-5xl mx-auto space-y-6">
+                
+                <!-- Сурагчийн бүртгэл ба Нэвтрэх карт -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-gradient-to-r from-slate-900 to-navy-900 text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 mb-2">
+                                О.Батмөнх, Д.Энхжаргал, Г.Ганбаяр, Б.Батцоож (2026) • Хувилбар 1–12
+                            </span>
+                            <h2 class="text-xl sm:text-2xl font-bold">Сурагчийн Бүртгэл ба Унших Чадварын Сорил</h2>
+                            <p class="text-xs sm:text-sm text-slate-300 mt-1">Нэрсийн жагсаалтаас өөрийгөө сонгох эсвэл шинээр бүртгүүлээд шууд сорилоо эхлүүлээрэй.</p>
+                        </div>
+                        <div class="bg-white/10 border border-white/15 rounded-xl p-3 text-xs text-slate-200 shrink-0">
+                            <div class="font-bold text-amber-300 mb-0.5">⚡ Шууд холболттой</div>
+                            Таны бүртгэл ба оноо багшийн<br>хяналтын самбарт шууд харагдана.
+                        </div>
+                    </div>
+
+                    <div class="p-6 sm:p-8">
+                        <!-- 2 Сонголттой таб: Бүртгэлтэй жагсаалтаас сонгох / Шинээр бүртгүүлэх -->
+                        <div class="flex flex-wrap gap-2 mb-6 border-b border-slate-200 pb-4">
+                            <button id="auth-tab-existing" onclick="switchStudentAuthTab('existing')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm transition">
+                                📋 Багшийн бүртгэсэн жагсаалтаас сонгох
+                            </button>
+                            <button id="auth-tab-register" onclick="switchStudentAuthTab('register')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                                ✨ Шинээр бүртгүүлэх (Жагсаалтад байхгүй бол)
+                            </button>
+                        </div>
+
+                        <!-- ТАБ А: Багшийн урьдчилан бүртгэсэн жагсаалтаас 1 товшилтоор сонгох -->
+                        <div id="auth-panel-existing" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">1. Анги, бүлэг сонгох *</label>
+                                    <select id="login-class-select" onchange="populateStudentDropdown()" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm bg-slate-50 font-medium">
+                                        <!-- JS-ээр дүүргэнэ -->
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">2. Өөрийн овог, нэрийг сонгох *</label>
+                                    <select id="login-student-select" onchange="onSelectExistingStudent()" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm bg-slate-50 font-medium">
+                                        <!-- JS-ээр дүүргэнэ -->
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="selected-student-banner" class="hidden p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+                                <!-- Сонгогдсон сурагчийн товч мэдээлэл -->
+                            </div>
+                        </div>
+
+                        <!-- ТАБ Б: Шинээр бүртгүүлэх -->
+                        <div id="auth-panel-register" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Анги, бүлэг *</label>
+                                    <select id="reg-class" class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm bg-slate-50">
+                                        <option value="9А">9А анги</option>
+                                        <option value="9Б">9Б анги</option>
+                                        <option value="9В">9В анги</option>
+                                        <option value="9Г">9Г анги</option>
+                                        <option value="8А">8А анги (Бэлтгэл)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Овог *</label>
+                                    <input type="text" id="reg-lastname" placeholder="Жишээ: Батболд" class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm bg-slate-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Өөрийн нэр *</label>
+                                    <input type="text" id="reg-firstname" placeholder="Жишээ: Анужин" class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm bg-slate-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Хувийн код (4 орон) *</label>
+                                    <input type="text" id="reg-code" maxlength="6" placeholder="Утасны сүүлийн 4 орон" class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm bg-slate-50">
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between bg-blue-50/70 border border-blue-200 rounded-xl p-3 text-xs text-blue-900">
+                                <span>💡 Бүртгүүлэхэд таны нэр багшийн жагсаалтад <strong>"Шинээр бүртгүүлсэн"</strong> тэмдэглэгээтэй шууд орно.</span>
+                                <button onclick="registerNewStudentAndSelect()" class="px-4 py-2 bg-navy-800 hover:bg-navy-900 text-white font-bold rounded-lg shrink-0 transition">
+                                    Бүртгүүлэх & Сонгох
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Хувилбар 1-12 сонгох хэсэг -->
+                        <div class="mt-8 pt-6 border-t border-slate-200">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">3. Унших эхийн хувилбар сонгох (Хувилбар 1–12)</label>
+                                    <p class="text-xs text-slate-500 mt-0.5">Бүх хувилбар зөвхөн эхийг задлан шинжлэх 1–9-р даалгавартай (Нийт 15 оноо).</p>
+                                </div>
+                                <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                                    12 жишиг эх бэлэн
+                                </span>
+                            </div>
+
+                            <div id="variant-selector-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 max-h-[380px] overflow-y-auto pr-1 reading-scroll">
+                                <!-- 12 хувилбар JS-ээр дүүргэгдэнэ -->
+                            </div>
+                        </div>
+
+                        <!-- Эхлүүлэх товч -->
+                        <div class="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div class="text-xs text-slate-600">
+                                Сонгогдсон сурагч: <strong id="ready-student-label" class="text-slate-900">Сонгоогүй байна</strong> • 
+                                Хувилбар: <strong id="ready-variant-label" class="text-emerald-700">Хувилбар-1</strong>
+                            </div>
+                            <button onclick="startQuiz()" class="w-full sm:w-auto px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                                <span>Сорилыг эхлүүлэх</span>
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- АЛХАМ 2: Сорил ажиллах дэлгэц (Зүүн талд эх, Баруун талд 1-9-р даалгавар) -->
+            <div id="student-quiz-workspace" class="hidden fade-in">
+                <!-- Дээд удирдлагын самбар -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-5 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <button onclick="backToSetup()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Буцах">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                        </button>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span id="active-variant-badge" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-navy-800 text-white">ХУВИЛБАР-1</span>
+                                <h2 id="active-variant-title" class="font-bold text-slate-900 text-sm sm:text-base">Зангуу өвс буюу зангуу хүн</h2>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">Сурагч: <strong id="display-student-info" class="text-slate-700"></strong> • <span class="text-emerald-600 font-medium">● Багшийн самбарт "Сорил өгч байна" төлөвтэй</span></p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
+                            <button onclick="changeFontSize(-1)" class="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-white rounded-lg transition">A-</button>
+                            <span class="px-2 text-xs text-slate-400">Үсэг</span>
+                            <button onclick="changeFontSize(1)" class="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-white rounded-lg transition">A+</button>
+                        </div>
+                        <div class="bg-slate-900 text-emerald-400 px-3.5 py-2 rounded-xl font-mono text-sm font-bold flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span id="quiz-timer">00:00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2 Баганатай үндсэн талбар -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    
+                    <!-- Зүүн багана: Унших эх -->
+                    <div class="lg:col-span-6 bg-paper rounded-2xl shadow-sm border border-amber-200/90 p-5 sm:p-7 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] overflow-y-auto reading-scroll">
+                        <div class="flex items-center justify-between border-b border-amber-200/70 pb-3 mb-4">
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-100 px-2.5 py-1 rounded-lg">Унших эх</span>
+                            <span id="text-author" class="text-xs text-slate-500 italic"></span>
+                        </div>
+                        <h3 id="reading-title" class="font-serif text-xl sm:text-2xl font-bold text-slate-900 mb-4 leading-snug"></h3>
+                        <div id="reading-body" class="font-serif text-slate-800 space-y-4 leading-relaxed text-[15px]">
+                            <!-- Цогцолборууд -->
+                        </div>
+                    </div>
+
+                    <!-- Баруун багана: 1-9-р даалгаврууд (15 оноо) -->
+                    <div class="lg:col-span-6 space-y-4">
+                        <div class="bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-600">Нийт 9 даалгавар (15 оноо) • Эхээс задлан шинжилж бичнэ үү</span>
+                            <span id="answered-counter" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">0 / 9 бөглөсөн</span>
+                        </div>
+
+                        <div id="questions-container" class="space-y-4">
+                            <!-- 1-9 асуулт -->
+                        </div>
+
+                        <!-- Илгээх товч -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <p class="text-xs text-slate-500">Хариултаа нягталж дууссан бол үнэлгээ болон PISA түвшингээ тогтоолгоно уу.</p>
+                            <button onclick="submitQuiz()" class="w-full sm:w-auto px-6 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 whitespace-nowrap">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span>Шалгуулах ба Үнэлгээний дүгнэлт авах</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- АЛХАМ 3: Сурагчийн үр дүн, гүйцэтгэлийн түвшин ба Зөвлөмж -->
+            <div id="student-result-view" class="hidden fade-in max-w-5xl mx-auto space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-gradient-to-r from-slate-900 via-navy-900 to-emerald-900 text-white p-6 sm:p-8">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                            <div>
+                                <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-emerald-300 mb-2">
+                                    Унших Чадварын Үнэлгээний Тайлан (15 онооны шалгуур)
+                                </span>
+                                <h2 id="res-student-name" class="text-2xl sm:text-3xl font-bold">Б.Анужин</h2>
+                                <p id="res-variant-meta" class="text-sm text-slate-300 mt-1">9А анги • Хувилбар-1</p>
+                            </div>
+                            <div class="flex items-center gap-4 bg-white/10 backdrop-blur-sm p-4 rounded-2xl border border-white/15">
+                                <div class="text-center px-3 border-r border-white/15">
+                                    <div class="text-xs text-slate-300 uppercase">Нийт оноо</div>
+                                    <div class="text-3xl font-extrabold text-white mt-0.5"><span id="res-total-score">0</span><span class="text-base font-normal text-slate-300">/15</span></div>
+                                    <div id="res-percentage" class="text-xs font-semibold text-emerald-300 mt-0.5">0%</div>
+                                </div>
+                                <div class="text-center px-3">
+                                    <div class="text-xs text-slate-300 uppercase">Гүйцэтгэлийн түвшин</div>
+                                    <div id="res-proficiency-level" class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-0.5">Түвшин 4</div>
+                                    <div id="res-proficiency-label" class="text-xs text-amber-200 mt-0.5">Дундаас дээгүүр</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Унших чадварын 3 чиглэлийн гүйцэтгэл (4 / 8 / 3 оноо) -->
+                    <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-3 gap-5 border-b border-slate-100">
+                        <div class="bg-blue-50/60 border border-blue-100 rounded-2xl p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-blue-800 uppercase">1. Мэдээлэл олох / шууд баримт ялгах</span>
+                                <span id="res-cat1-score" class="text-sm font-extrabold text-blue-900">0/4</span>
+                            </div>
+                            <div class="w-full bg-blue-200/60 rounded-full h-2.5 mb-2">
+                                <div id="res-cat1-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-700" style="width: 0%"></div>
+                            </div>
+                            <p class="text-xs text-slate-600">1–4-р даалгавар: Эхээс шууд баримт, шалтгааныг олох чадвар.</p>
+                        </div>
+
+                        <div class="bg-emerald-50/60 border border-emerald-100 rounded-2xl p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-emerald-800 uppercase">2. Ойлгох ба нэгтгэн дүгнэх</span>
+                                <span id="res-cat2-score" class="text-sm font-extrabold text-emerald-900">0/8</span>
+                            </div>
+                            <div class="w-full bg-emerald-200/60 rounded-full h-2.5 mb-2">
+                                <div id="res-cat2-bar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-700" style="width: 0%"></div>
+                            </div>
+                            <p class="text-xs text-slate-600">5–8-р даалгавар: Адилтгал, зүйрлэл, харьцуулалт, дүгнэлт хийх.</p>
+                        </div>
+
+                        <div class="bg-purple-50/60 border border-purple-100 rounded-2xl p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-purple-800 uppercase">3. Эргэцүүлэн үнэлэх ба дүгнэлт хийх</span>
+                                <span id="res-cat3-score" class="text-sm font-extrabold text-purple-900">0/3</span>
+                            </div>
+                            <div class="w-full bg-purple-200/60 rounded-full h-2.5 mb-2">
+                                <div id="res-cat3-bar" class="bg-purple-600 h-2.5 rounded-full transition-all duration-700" style="width: 0%"></div>
+                            </div>
+                            <p class="text-xs text-slate-600">9-р даалгавар: Далд санаа, зүйр үг, сургамжийг задлан үнэлэх.</p>
+                        </div>
+                    </div>
+
+                    <!-- Унших чадварын дүгнэлт ба Зөвлөмж -->
+                    <div class="p-6 sm:p-8 bg-amber-50/40">
+                        <div class="flex items-start gap-3.5">
+                            <div class="bg-amber-100 text-amber-700 p-2.5 rounded-xl shrink-0 mt-0.5">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                            </div>
+                            <div class="space-y-3 w-full">
+                                <h3 class="text-lg font-bold text-slate-900">Танд зориулсан Дүгнэлт ба Сайжруулах Зөвлөмж</h3>
+                                <p id="res-level-desc" class="text-sm text-slate-700 leading-relaxed"></p>
+                                <div id="res-recommendations-list" class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+                                    <!-- Зөвлөмжүүд -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Даалгавар тус бүрийн хариултын тулгалт -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">1–9-р даалгаврын хариултын тулгалт</h3>
+                            <p class="text-xs text-slate-500">Өөрийн бичсэн хариултыг номын жишиг хариулттай харьцуулж хянаарай.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="resetAndRetake()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                                🔄 Өөр хувилбар ажиллах
+                            </button>
+                            <button onclick="switchMode('teacher')" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs font-bold transition">
+                                📊 Багшийн самбараас харах
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="res-detailed-breakdown" class="space-y-4">
+                        <!-- Задаргаа -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. БАГШИЙН ХЯНАЛТЫН САМБАР                                -->
+        <!-- ========================================================= -->
+        <section id="teacher-view" class="hidden fade-in space-y-6">
+            
+            <!-- Дээд 4 статистик карт -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-400 uppercase">Бүртгэлтэй нийт сурагч</div>
+                    <div class="text-2xl font-extrabold text-slate-900 mt-1" id="stat-total-students">0 сурагч</div>
+                    <div class="text-xs text-emerald-600 mt-1 font-medium" id="stat-completed-count">0 сорил дуусгасан</div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-400 uppercase">Дундаж оноо (15-аас)</div>
+                    <div class="text-2xl font-extrabold text-slate-900 mt-1" id="stat-avg-score">0.0 / 15</div>
+                    <div class="text-xs text-slate-500 mt-1" id="stat-avg-percent">Гүйцэтгэл: 0%</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-xs font-semibold text-slate-400 uppercase">Дундаж Гүйцэтгэлийн Түвшин</div>
+                <div class="text-2xl font-extrabold text-amber-600 mt-1" id="stat-avg-level">Түвшин 3</div>
+                <div class="text-xs text-slate-500 mt-1">Унших чадварын үнэлгээний шалгуур</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-400 uppercase">Дундаж PISA Түвшин</div>
+                    <div class="text-2xl font-extrabold text-amber-600 mt-1" id="stat-avg-level">Түвшин 3</div>
+                    <div class="text-xs text-slate-500 mt-1">Олон улсын унших чадварын шалгуур</div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-400 uppercase">Сайжруулах шаардлагатай ай</div>
+                    <div class="text-lg font-extrabold text-rose-600 mt-1" id="stat-weakest-domain">Эргэцүүлэн үнэлэх</div>
+                    <div class="text-xs text-slate-500 mt-1">Хамгийн бага гүйцэтгэлтэй чадвар</div>
+                </div>
+            </div>
+
+            <!-- Багшийн дотоод таб цэс -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="border-b border-slate-200 px-6 pt-4 flex flex-wrap items-center justify-between gap-4 bg-slate-50/70">
+                    <div class="flex flex-wrap gap-1">
+                        <button onclick="switchTeacherTab('students')" id="ttab-students" class="px-4 py-2.5 text-sm font-bold border-b-2 border-emerald-600 text-emerald-700">
+                            👥 Сурагчдын бүртгэл & Дүн
+                        </button>
+                        <button onclick="switchTeacherTab('register')" id="ttab-register" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+                            ➕ Сурагч бүртгэх (Нэг бүрчлэн / Бөөнөөр)
+                        </button>
+                        <button onclick="switchTeacherTab('analytics')" id="ttab-analytics" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+                            📈 Гүйцэтгэлийн Түвшин & 3 Чиглэлийн анализ
+                        </button>
+                    </div>
+                    <div class="pb-2 flex flex-wrap items-center gap-2">
+                        <select id="filter-class" onchange="renderTeacherDashboard()" class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white font-semibold">
+                            <option value="ALL">Бүх анги</option>
+                            <option value="9А">9А анги</option>
+                            <option value="9Б">9Б анги</option>
+                            <option value="9В">9В анги</option>
+                            <option value="9Г">9Г анги</option>
+                            <option value="8А">8А анги</option>
+                        </select>
+                        <select id="filter-status" onchange="renderTeacherDashboard()" class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white font-semibold">
+                            <option value="ALL">Бүх төлөв</option>
+                            <option value="COMPLETED">Дуусгасан</option>
+                            <option value="IN_PROGRESS">Сорил өгч байна</option>
+                            <option value="REGISTERED">Бүртгүүлсэн (Өгөөгүй)</option>
+                        </select>
+                        <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-bold transition">
+                            📥 Excel / CSV татах
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ТАБ 1: Сурагчдын нэгдсэн жагсаалт, төлөв ба дүн -->
+                <div id="teacher-panel-students" class="p-6">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-xs font-bold text-slate-500 uppercase bg-slate-50">
+                                    <th class="py-3 px-3 rounded-tl-xl">Анги</th>
+                                    <th class="py-3 px-3">Овог, Нэр (Бүртгэл)</th>
+                                    <th class="py-3 px-3">Төлөв</th>
+                                    <th class="py-3 px-3">Ажилласан хувилбар</th>
+                                    <th class="py-3 px-3">Оноо (15)</th>
+                                    <th class="py-3 px-3">Гүйцэтгэлийн түвшин</th>
+                                    <th class="py-3 px-3">3 Чиглэл (4 / 8 / 3)</th>
+                                    <th class="py-3 px-3 rounded-tr-xl text-right">Үйлдэл</th>
+                                </tr>
+                            </thead>
+                            <tbody id="teacher-students-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Сурагчдын мөрүүд -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ТАБ 2: Багш сурагчдаа хялбар бүртгэх (Нэг бүрчлэн ба Excel/Word бөөнөөр) -->
+                <div id="teacher-panel-register" class="hidden p-6 space-y-8">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <!-- Арга 1: Нэг сурагч хурдан нэмэх -->
+                        <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h4 class="font-bold text-slate-900 text-base">1. Нэг сурагч хурдан бүртгэх</h4>
+                                <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">Шуурхай бүртгэл</span>
+                            </div>
+                            <p class="text-xs text-slate-500">Сурагчийн мэдээллийг оруулмагц сурагчийн нэвтрэх жагсаалтад шууд харагдана.</p>
+                            
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Анги *</label>
+                                    <select id="t-add-class" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                        <option value="9А">9А анги</option>
+                                        <option value="9Б">9Б анги</option>
+                                        <option value="9В">9В анги</option>
+                                        <option value="9Г">9Г анги</option>
+                                        <option value="8А">8А анги</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Хувийн код (Заавал биш)</label>
+                                    <input type="text" id="t-add-code" placeholder="Жнь: 1001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Овог *</label>
+                                    <input type="text" id="t-add-lastname" placeholder="Жнь: Дорж" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Өөрийн нэр *</label>
+                                    <input type="text" id="t-add-firstname" placeholder="Жнь: Тэмүүлэн" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                </div>
+                            </div>
+                            <button onclick="teacherAddSingleStudent()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow transition">
+                                + Сурагчийг бүртгэх
+                            </button>
+                        </div>
+
+                        <!-- Арга 2: Бөөнөөр хуулж оруулах (Excel / Word) -->
+                        <div class="bg-blue-50/50 rounded-2xl p-6 border border-blue-200 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h4 class="font-bold text-slate-900 text-base">2. Бөөнөөр хуулж оруулах (Excel / Word)</h4>
+                                <span class="text-xs px-2.5 py-1 rounded-full bg-navy-800 text-white font-bold">30–40 сурагч 1 дор</span>
+                            </div>
+                            <p class="text-xs text-slate-600">
+                                Excel эсвэл Word файлаас сурагчдын нэрсийг хуулж доор тавина уу. Мөр бүрт 1 сурагч бичнэ (Жишээ нь: <code>Батболд Анужин</code> эсвэл <code>Дорж, Тэмүүлэн, 1024</code>).
+                            </p>
+                            <div class="flex items-center gap-3">
+                                <label class="text-xs font-bold text-slate-700 shrink-0">Анги сонгох:</label>
+                                <select id="t-bulk-class" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white font-semibold">
+                                    <option value="9А">9А анги</option>
+                                    <option value="9Б">9Б анги</option>
+                                    <option value="9В">9В анги</option>
+                                    <option value="9Г">9Г анги</option>
+                                    <option value="8А">8А анги</option>
+                                </select>
+                            </div>
+                            <textarea id="t-bulk-textarea" rows="4" placeholder="Батболд Анужин&#10;Эрдэнэ Тэмүүлэн&#10;Ганзориг Мишээл&#10;Сүхбаатар Номин" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-mono"></textarea>
+                            <button onclick="teacherBulkAddStudents()" class="w-full py-3 bg-navy-800 hover:bg-navy-900 text-white font-bold text-sm rounded-xl shadow transition">
+                                📋 Жагсаалтыг бөөнөөр бүртгэх
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ТАБ 3: Гүйцэтгэлийн Түвшин ба Тархалт -->
+                <div id="teacher-panel-analytics" class="hidden p-6 space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200">
+                            <h4 class="font-bold text-slate-900 mb-1">Унших Чадварын Гүйцэтгэлийн Түвшний Тархалт</h4>
+                            <p class="text-xs text-slate-500 mb-4">Сорил дуусгасан сурагчдын түвшний ангилал (Түвшин 1–6)</p>
+                            <div id="proficiency-distribution-bars" class="space-y-3"></div>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200">
+                            <h4 class="font-bold text-slate-900 mb-1">Унших чадварын 3 чиглэлийн дундаж гүйцэтгэл</h4>
+                            <p class="text-xs text-slate-500 mb-4">15 онооны задаргаагаар аль чадвар сул байгааг харуулна</p>
+                            <div id="domain-analytics-cards" class="space-y-4"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    <!-- Үнэлгээний Шалгуур тайлбар МОДАЛ -->
+    <div id="criteria-info-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-lg">Унших Чадварын Үнэлгээний Шалгуур (15 оноо)</h3>
+                <button onclick="toggleCriteriaModal(false)" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white">✕</button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-700">
+                <p>Энэхүү сорил нь зөвхөн эхийг задлан шинжлэх <strong>1–9-р даалгавар (нийт 15 оноо)</strong> дээр суурилан унших чадварын 3 чиглэлийг хэмжинэ:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+                        <div class="font-bold text-blue-900 text-xs uppercase mb-1">1. Мэдээлэл олох / шууд баримт ялгах (4 оноо)</div>
+                        <p class="text-xs text-blue-800">1–4-р даалгавар (тус бүр 1 оноо). Эх доторх тодорхой баримт, шалтгааныг шууд шүүж олох.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <div class="font-bold text-emerald-900 text-xs uppercase mb-1">2. Ойлгох ба нэгтгэн дүгнэх (8 оноо)</div>
+                        <p class="text-xs text-emerald-800">5–8-р даалгавар (тус бүр 2 оноо). Адилтгал, зүйрлэл, хэлц үгийн утгыг харьцуулан тайлах.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200">
+                        <div class="font-bold text-purple-900 text-xs uppercase mb-1">3. Эргэцүүлэн үнэлэх ба дүгнэлт хийх (3 оноо)</div>
+                        <p class="text-xs text-purple-800">9-р даалгавар (3 оноо). Зохиолчийн далд санаа, зүйр үгийн сургамжийг задлан дүгнэх.</p>
+                    </div>
+                </div>
+                <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
+                    <div class="p-2.5 bg-emerald-50/70 flex justify-between"><strong class="text-emerald-900">Түвшин 6 (14–15 оноо / 92%+)</strong><span>Далд утга, зүйрлэл, зохиолчийн үзэл санааг бүрэн задлан шинжилж чаддаг.</span></div>
+                    <div class="p-2.5 flex justify-between"><strong>Түвшин 5 (12–13 оноо / 80–91%)</strong><span>Олон санааг нэгтгэн дүгнэж, далд сургамжийг оновчтой тайлбарладаг.</span></div>
+                    <div class="p-2.5 bg-slate-50 flex justify-between"><strong>Түвшин 4 (10–11 оноо / 65–79%)</strong><span>Хэлц үг, адилтгалын утгыг зөв ойлгож, шалтгаан-үр дагаврыг тогтоодог.</span></div>
+                    <div class="p-2.5 flex justify-between"><strong>Түвшин 3 (8–9 оноо / 50–64%)</strong><span>Гол санааг ойлгож, энгийн харьцуулалт хийдэг боловч гүн задлал дутмаг.</span></div>
+                    <div class="p-2.5 bg-slate-50 flex justify-between"><strong>Түвшин 2 (5–7 оноо / 33–49%)</strong><span>Суурь босго түвшин. Шууд илэрхийлсэн баримтыг олох чадвартай.</span></div>
+                    <div class="p-2.5 flex justify-between"><strong class="text-rose-700">Түвшин 1 (0–4 оноо / &lt;33%)</strong><span>Зөвхөн илэрхий ганц мэдээллийг олох төдий. Унших дадлыг хөгжүүлэх шаардлагатай.</span></div>
+                </div>
+            </div>
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 text-right">
+                <button onclick="toggleCriteriaModal(false)" class="px-5 py-2 bg-navy-800 text-white text-xs font-bold rounded-xl">Ойлголоо</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PISA Шалгуур тайлбар МОДАЛ -->
+    <div id="pisa-info-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-lg">PISA Унших Чадварын Үнэлгээний Шалгуур (15 оноо)</h3>
+                <button onclick="togglePisaModal(false)" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white">✕</button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-700">
+                <p>Энэхүү сорил нь зөвхөн эхийг задлан шинжлэх <strong>1–9-р даалгавар (нийт 15 оноо)</strong> дээр суурилан PISA-ийн 3 танин мэдэхүйн айг хэмжинэ:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+                        <div class="font-bold text-blue-900 text-xs uppercase mb-1">1. Мэдээлэл олох (4 оноо)</div>
+                        <p class="text-xs text-blue-800">1–4-р даалгавар (тус бүр 1 оноо). Эх доторх тодорхой баримт, шалтгааныг шууд шүүж олох.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <div class="font-bold text-emerald-900 text-xs uppercase mb-1">2. Ойлгох ба нэгтгэх (8 оноо)</div>
+                        <p class="text-xs text-emerald-800">5–8-р даалгавар (тус бүр 2 оноо). Адилтгал, зүйрлэл, хэлц үгийн утгыг харьцуулан тайлах.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200">
+                        <div class="font-bold text-purple-900 text-xs uppercase mb-1">3. Эргэцүүлэн үнэлэх (3 оноо)</div>
+                        <p class="text-xs text-purple-800">9-р даалгавар (3 оноо). Зохиолчийн далд санаа, зүйр үгийн сургамжийг задлан дүгнэх.</p>
+                    </div>
+                </div>
+                <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
+                    <div class="p-2.5 bg-emerald-50/70 flex justify-between"><strong class="text-emerald-900">Түвшин 6 (14–15 оноо / 93%+)</strong><span>Далд утга, зүйрлэл, зохиолчийн үзэл санааг бүрэн задлан шинжилж чаддаг.</span></div>
+                    <div class="p-2.5 flex justify-between"><strong>Түвшин 5 (12–13 оноо / 80–92%)</strong><span>Олон санааг нэгтгэн дүгнэж, далд сургамжийг оновчтой тайлбарладаг.</span></div>
+                    <div class="p-2.5 bg-slate-50 flex justify-between"><strong>Түвшин 4 (10–11 оноо / 65–79%)</strong><span>Хэлц үг, адилтгалын утгыг зөв ойлгож, шалтгаан-үр дагаврыг тогтоодог.</span></div>
+                    <div class="p-2.5 flex justify-between"><strong>Түвшин 3 (8–9 оноо / 50–64%)</strong><span>Гол санааг ойлгож, энгийн харьцуулалт хийдэг боловч гүн задлал дутмаг.</span></div>
+                    <div class="p-2.5 bg-slate-50 flex justify-between"><strong>Түвшин 2 (5–7 оноо / 33–49%)</strong><span>Суурь босго түвшин. Шууд илэрхийлсэн баримтыг олох чадвартай.</span></div>
+                    <div class="p-2.5 flex justify-between"><strong class="text-rose-700">Түвшин 1a / 1b (0–4 оноо / &lt;33%)</strong><span>Зөвхөн илэрхий ганц мэдээллийг олох төдий. Унших дадлыг хөгжүүлэх шаардлагатай.</span></div>
+                </div>
+            </div>
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 text-right">
+                <button onclick="togglePisaModal(false)" class="px-5 py-2 bg-navy-800 text-white text-xs font-bold rounded-xl">Ойлголоо</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. НОМЫН 12 ЖИШИГ ХУВИЛБАР (Зөвхөн 1–9-р даалгавар • Нийт 15 оноо)
+        // =========================================================================
+        const VARIANTS = [
+            {
+                id: "v1", badge: "ХУВИЛБАР-1", title: "Зангуу өвс буюу зангуу хүн", author: "Д.Баттогтох",
+                paragraphs: [
+                    "“Зангуу” гэхээр уншигч танд усан онгоц, галт тэрэг зэргийг зогсоох гох төмөр юм уу, аль эсвэл үл бүтэх юмыг үлгэрлэн хэлдэг “зангууны үлгэр” гэх үг санаанд орж байна уу? Эсвэл баавгай зэрэг амьтныг агнахад хэрэглэдэг нэгэн зүйл зэвсгийн тухай бодогдов уу?",
+                    "Тэгвэл дээрх гурвын аль нь ч биш, олон салаа утгатай монгол хэлний үгийн баялгийг илтгэх бас нэг зангуу байдаг нь хааяагүй ургадаг нэг зүйлийн ургамлын нэр юм. Зангуу гэх энэхүү өвсний тухай “Монгол хэлний товч тайлбар толь”-д: “Дэрсний хэр бүдүүн иштэй, газраар наалдан зэллэж ургадаг, шар цэцэгтэй, тагнайран хэлхэлсэн жижиг хавтгай навчтай, эвэртэй ямаан толгойн хэлбэртэй, үртэй, үрийн үзүүр тутам хурц өргөстэй ургамал. Хонин зангуу, нохой зангуу гэж ялгал бий” гэжээ.",
+                    "Зангуу өвс намартаа хагдран унахын үес өргөс нь үлдэж, юунд хүрсэн даруйдаа цавуу шиг наалдаад авна. Хонины үс ноосонд бол бүр чихэж гүйцнэ. Харгана бутны ноос түүх, цэвэрлэхэд зангууны өргөс сална гэж үгүй, тун төвөгшөөлтэй ажил байдаг сан. Ямартаа “Харганын ноос түүж эсгий хийх”, “Зангууны ноос түүж унгас авах” гэсэн хэлц үг дэлгэрэх вэ?",
+                    "Монгол ардын зүйр үгэнд: “Зангуу хэдий бяцхан боловч хөлийг хатгах шортой, залхай хэдий цөөхөн боловч улсыг мөхөөх мэхтэй”, “Улыг хатгах зангуу ургаж гарахдаа зөөлөн, улсыг хуурах залхай урлаж хэлэхдээ зөөлөн” гэсэн үг буй.",
+                    "Замаар яваа хүнд зангууны өргөс наалдаж, төвөг тээршээл үзүүлэх нь мөрөөрөө яваа хүнийг өдөж сөдөн, уур уцаарыг нь хүргэдэг хорсолтой хүнтэй адил санагдахын учир бас байна. Зангууны өргөст толгой зантайгаад цаанаа нэг аягүй төрхтэй, яг л шимэгч хорхой, хувалз шалзны “үр зулзага” шиг зэвүүн харагдана. Ямартаа зангууны толгой нохойн толгой шиг зантгар харагдах учраас “нохой зангуу” гэж ялган нэрлэдэг билээ.",
+                    "Үндэс баян өвс ургамлын аймагт зангуу өргөс шортой, өмд гуталд наалдаад салдаггүй яршиг төвөгтэй ургамал байдаг шиг, олны дотор бас зангуу шиг хорлолтой зарим нэг хүн буй. Харин зангуунаас зайлж явж болно, бас зангууны шор бие хатгавч сэтгэл хатгахгүй. Гэтэл зангуу шиг хүний хор хатгуур, шор өргөсийг аваад хаячхаж болохгүй, холдож зайлаад явчхаж болохгүй. Зарим нэг заримдаг муу хүнтэй нөхөрлөвөл түүний хор балаг зангуу шиг наалдаад салж болдоггүй тул “зангуу хүн”-ээс зайгаа барьж, ойртож бус холдож, нөгчиж бус салж яваарай."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Зангуу ямар үед хамгийн их наалддаг вэ?", keywords: ["намар", "хагдр", "унах"], sampleAnswer: "Намартаа хагдран унах үес өргөс нь үлдэж, юунд хүрсэн даруйдаа цавуу шиг наалддаг." },
+                    { id: 2, domain: 1, points: 1, text: "2. Яагаад “нохой зангуу” гэж нэрлэх болсон бэ?", keywords: ["нохойн толгой", "зантгар"], sampleAnswer: "Зангууны толгой нохойн толгой шиг зантгар харагдах учраас “нохой зангуу” гэж нэрлэсэн." },
+                    { id: 3, domain: 1, points: 1, text: "3. “Зангууны ноос түүж унгас авах” хэлц үгийн утгыг тайлбарлаарай.", keywords: ["бүтэшгүй", "үр ашиггүй", "боломжгүй", "хий дэмий"], sampleAnswer: "Хэзээ ч бүтэшгүй, үр ашиггүй, хий дэмий төвөг удах ажил хийхийг хэлнэ." },
+                    { id: 4, domain: 1, points: 1, text: "4. Зохиолч зангуу өвсний ургах байдал болон залхай хүний зан аашийг хэрхэн харьцуулсан бэ?", keywords: ["зөөлөн", "ургахдаа", "хэлэхдээ"], sampleAnswer: "Улыг хатгах зангуу ургаж гарахдаа зөөлөн байдаг шиг улсыг хуурах залхай хүн урлаж хэлэхдээ зөөлөн байдаг хэмээн харьцуулсан." },
+                    { id: 5, domain: 2, points: 2, text: "5. “Хачиг, шалз шиг”, “зарааны өргөс шиг” гэсэн адилтгалаар зангуу өвсний ямар шинжийг илэрхийлсэн бэ?", keywords: ["салдаггүй", "наалд", "шигд", "олон толгойтой", "хатгадаг"], sampleAnswer: "Хачиг, шалз шиг: Хувцсанд шигдэж салдаггүй шинжийг. Зарааны өргөс шиг: Олон толгойтой, хурц өргөстэй хатгадаг шинжийг." },
+                    { id: 6, domain: 2, points: 2, text: "6. Зангуу өвс ба зангуу хүний уршгаар ямар хохирол учрах вэ?", keywords: ["хувцас", "ноос", "сэтгэл", "хор санаа", "балаг"], sampleAnswer: "Зангуу өвс хувцас ноосонд шигдэж бие хатгана. Зангуу хүн сэтгэл хатгаж, хов жив, хор санаа цацаж олонд балаг тарина." },
+                    { id: 7, domain: 2, points: 2, text: "7. Зангуу өвс ба зангуу хүний аюулаас хэрхэн зайлсхийж болох вэ?", keywords: ["тойр", "зайл", "түүж", "зайгаа барь", "холдож"], sampleAnswer: "Зангуу өвснөөс тойрч гарах эсвэл түүж хаяж болно. Зангуу хүнээс зайгаа барьж, ойртохгүй холдож, салж явах хэрэгтэй." },
+                    { id: 8, domain: 2, points: 2, text: "8. Зангуу өвс ба зангуу хүний төсөөт шинжийг тайлбарлан бичээрэй.", keywords: ["наалд", "салдаггүй", "төвөг", "гэмгүй", "уур"], sampleAnswer: "Аль аль нь гэмгүй мөрөөрөө яваа нэгэнд өөрөө наалдаж салдаггүй, байнга төвөг тээршээл, уур уцаар учруулдаг төсөөтэй." },
+                    { id: 9, domain: 3, points: 3, text: "9. “Улыг хатгах зангуу ургаж гарахдаа зөөлөн, улсыг хуурах залхай урлаж хэлэхдээ зөөлөн” гэх зүйр үгийн утгыг (өвсний ургах байдал, залхай хүний араншин, гол сургамж) задлан тайлбарлаарай.", keywords: ["эхэндээ", "зөөлөн", "хагдр", "хуурах", "болгоомж", "таних"], sampleAnswer: "Зангуу өвс анх ургахдаа зөөлөн боловч хагдрахаараа хөл хатгадаг. Залхай хүн анх танилцахдаа эелдэг зөөлөн үгээр хуурч, хожим хор хүргэдэг. Гол сургамж: Хүний гаднах зөөлөн дүрд хуурталгүй мөн чанарыг таньж сэрэмжлэх хэрэгтэй." }
+                ]
+            },
+            {
+                id: "v2", badge: "ХУВИЛБАР-2", title: "Тэмээн аалз", author: "Д.Баттогтох",
+                paragraphs: [
+                    "Тэмээн аалз гэж ерийн аалзнаас том, элсэрхэг газар ихэвчлэн үзэгддэг, ховор сонин амьтан юм. Аалзнаас ангид том болохоор нь монгол хүн тэмээтэй адилтган бодож, “Тэмээн аалз” гэсэн зүйрлэсэн хэлц үг үүсгэжээ.",
+                    "Тэмээн аалз тэнгэр дуугарч, цахилгаан газарт гадаслан буух үеэр үзэгддэг гэж томчууд ярина. Тэмээн аалз нь тэнгэрийн дуунаар уурлан бие нь томорч, хорголын чинээ байснаа хомоолын дайтай томорч, бүр заримдаа аяганы чинээ болдог, хэтрүү яриатай хүн аргийн чинээ болдог гэж дэгсдүүлэн ярина.",
+                    "Аав ээж тэмээн аалзыг уурлуулж, алж болохгүй, аяар нь байлга гэж сургана. Тэмээн аалзны нүх рүү өвсөөр хатгаж шүлсээ хийгээд “Тэмээн аалз, тэмээн аалз, тэмээгээ хариулаарай” гэж дуудахаар гарч ирдэг гэж наадан тоглоно. Цэлмэг өдөр нүхнээсээ хааяа нэг гарсан тэмээн аалз тийм ч том биш. Тэнгэрийн дуу холдож, тэнгэр цэлмэхэд элсэн хөрсийг нүхэлсэн нүхэндээ нуугдсан аж.",
+                    "Хэрэв элстэй газар тэнгэрийн дуунаар хонь хариулбал тэмээн аалз гарч ирээд хонины ноосонд орж хувалз шиг арьсанд нь шигдэн хаздаг. Тэмээн аалзанд бариулсан хонь тэнхэрдэггүй, таргалдаггүй.",
+                    "Тэмээн аалз, тэнгэрийн дуу хоёрын хамаат харьцааг амьтан судлагч, байгаль шинжээчид судалбал нэгэн зүйл амьтан, байгаль хоёрын тухайн шинэ мэдлэг бүтээж, байгаль эхийн нууцыг тайлж мэдэж болно."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Яагаад “Тэмээн аалз” хэмээн нэрлэсэн бэ?", keywords: ["ерийн аалзнаас том", "тэмээтэй адилтга"], sampleAnswer: "Ерийн аалзнаас том болохоор нь монгол хүн тэмээтэй адилтган бодож зүйрлэн нэрлэсэн." },
+                    { id: 2, domain: 1, points: 1, text: "2. Тэмээн аалз уурлахаараа хэрхэн томордог гэж хүмүүс дэгсдүүлэн ярьдаг вэ?", keywords: ["хоргол", "хомоол", "аяга", "аргийн чинээ"], sampleAnswer: "Хорголын чинээ байснаа хомоолын дайтай, аяганы чинээ, бүр хэтрүү яриатай нь аргийн чинээ болдог гэж дэгсдүүлдэг." },
+                    { id: 3, domain: 1, points: 1, text: "3. Тэмээн аалзанд бариулсан хонинд ямар сөрөг үр дагавар гардаг вэ?", keywords: ["тэнхэрдэггүй", "таргалдаггүй", "хаздаг"], sampleAnswer: "Арьс, маханд нь хүрч хазсанаас хонь тэнхэрдэггүй, таргалдаггүй." },
+                    { id: 4, domain: 1, points: 1, text: "4. Тэмээн аалз ба тэнгэрийн дуу хоёрын холбоог хэн судалж, нууцыг нь тайлах шаардлагатай гэж үзсэн бэ?", keywords: ["амьтан судлагч", "байгаль шинжээч"], sampleAnswer: "Амьтан судлагч, байгаль шинжээчид судалж байгаль эхийн нууцыг тайлах шаардлагатай." },
+                    { id: 5, domain: 2, points: 2, text: "5. Эхээс тэмээн аалзны тухай хүмүүсийн дэгсдүүлсэн яриа болон бодит байдал хоёрын ялгааг илэрхийлэх 2 баримтыг түүж бичээрэй.", keywords: ["дэгс", "аргийн чинээ", "цэлмэг өдөр", "тийм ч том биш", "нүх"], sampleAnswer: "Дэгс яриа: Аргийн чинээ томордог, лус хилэгнүүлдэг. Бодит байдал: Цэлмэг өдөр тийм ч том биш, элсэн хөрсний нүхэнд амьдардаг." },
+                    { id: 6, domain: 2, points: 2, text: "6. Тэмээн аалз ба тэнгэрийн дуу хоёр малчдад ямар хохирол учруулдаг вэ?", keywords: ["хонь үргэж", "тогтдоггүй", "хаздаг", "таргалдаггүй"], sampleAnswer: "Тэнгэрийн дуунаар хонь үргэж бэлчээртээ тогтдоггүй, мөн аалз хонины арьс махыг хазаж тэнхрэхгүй болгодог." },
+                    { id: 7, domain: 2, points: 2, text: "7. Зохиолч тэмээн аалзны тухай ардын аман яриаг хэрхэн үнэлсэн бэ?", keywords: ["дэгс", "хэтрүү", "үлгэр", "танин мэдэх"], sampleAnswer: "Хэтрүүлэгтэй, дэгсдүүлсэн үлгэр мэт боловч байгаль амьтныг ажигласан ардын танин мэдэхүйн сонин үзэгдэл гэж үнэлсэн." },
+                    { id: 8, domain: 2, points: 2, text: "8. Тэмээн аалзны тухай аман яриаг цаашид хэрхэн судлах ёстой гэж үзсэн бэ?", keywords: ["судлагч", "шинжээч", "хамаат харьцаа", "шинэ мэдлэг"], sampleAnswer: "Амьтан судлагч, байгаль шинжээчид тэнгэрийн дуу ба аалзны хамаат харьцааг шинжлэх ухааны үндэстэй судалж шинэ мэдлэг бүтээх ёстой." },
+                    { id: 9, domain: 3, points: 3, text: "9. Аав ээжийн сургаал, хүүхдүүдийн тоглоом, тэнгэр цэлмэх үеийн аалзны үйлдэл гурвыг нэгтгэн тайлбарлана уу.", keywords: ["уурлуулж", "алж болохгүй", "өвсөөр", "хариулаарай", "нүхэндээ нуугд"], sampleAnswer: "А) Аав ээж уурлуулж, алж болохгүй гэж цээрлэн сургадаг. В) Хүүхдүүд нүх рүү нь өвс хийж 'тэмээгээ хариулаарай' гэж дуудаж тоглодог. С) Тэнгэр цэлмэхэд элсэн хөрсний нүхэндээ орж нуугддаг." }
+                ]
+            },
+            {
+                id: "v3", badge: "ХУВИЛБАР-3", title: "Амгалан цагаан заан", author: "Ж.Мягмарсүрэн",
+                paragraphs: [
+                    "Заанд магтууштай зан чанар яасан ч их юм бэ дээ. Амар амгалан, ухаалаг, авьяаслаг, ажилч хөдөлмөрч гээд л. Ази хүмүүс заанаар голдуу модны ажил хийлгэдэг. Мөн “хөрөө рам”-д заанууд их ажиллана. Зүссэн банзыг нямбайлан хураана. Үртсийг нь хошуугаараа тоос сорогч мэт үлээн цэвэрлэдэг аж. Жин үдийн халуун шарж завсарлагааны хонх дуугармагц заанууд бүгд амарцгаадаг. Гол руу орж биеэ усаар шавшин сэрүүцэхийн зэрэгцээ усны ургамлаар үдийн зоог барьдаг ажээ.",
+                    "Заанд муулах ганцхан зан бий. Тэр айхтар хонзогнуур зуумхай амьтан. “Заан мартдаггүй” гэдэг. Тугал байхад нь нэг нөхөр хоёр дэлбэн чихийг нь цоолж шургаагаас уяж даапаалдаг байж. Хорин жилийн дараа залуу зааныг нөгөөх шоглодог эр нь худалдаж авчээ. Гэтэл түүнийг эхний орой заан нуруунаасаа хэмхэртэл нь шидсэн байна. Эхнэр нь “Биднийг тэжээдэг ганц хүнийг минь чи бэртээчихлээ. Энэ олон хүүхдийг нь чи тэжээгээрэй” гэж загнажээ. Заан туйлын их гэмшсэн мэт хонов. Маргаашнаас нь ганцаараа модонд явж гурван зааны ажил хийж, тавхай нь цоортол ажиллажээ. Баашилсан эзэн өрөвдөж түүнээс хойш тун эвтэй найртай болцгоосон ажээ.",
+                    "Амгалан цагаан заан адгаж тэвдэхгүй. Түүнийг нь дагаад амьдрал нь ч урт удаан налайдаг юм гэсэн. Өөрөө л яарахгүй бол яарч шамдуулдаггүй ч байж мэдэх хорвоо юм биш үү гэсэн бодол төрнөм."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Эхийн хоёрдугаар цогцолборт өгүүлсэн түүхээс үзвэл зааны ямар сөрөг талыг харуулсан бэ?", keywords: ["хонзогнуур", "зуумхай", "мартдаггүй"], sampleAnswer: "Айхтар хонзогнуур, зуумхай, өөрийг нь зовоосон явдлыг огт мартдаггүй сөрөг зантай." },
+                    { id: 2, domain: 1, points: 1, text: "2. Жин үдийн халуунд ажил завсарлах хонх дуугармагц заанууд гол руу орж юу хийдэг вэ?", keywords: ["усаар шавш", "сэрүүц", "усны ургамал", "зоог"], sampleAnswer: "Биеэ усаар шавшин сэрүүцэхийн зэрэгцээ усны ургамлаар үдийн зоог барьдаг." },
+                    { id: 3, domain: 1, points: 1, text: "3. “Хөрөө рам”-д ажилладаг заанууд үртсийг нь ямар байдлаар цэвэрлэдэг вэ?", keywords: ["хошуугаараа", "тоос сорогч мэт", "үлээн"], sampleAnswer: "Үртсийг нь хошуугаараа тоос сорогч мэт үлээн цэвэрлэдэг." },
+                    { id: 4, domain: 1, points: 1, text: "4. Зохиолч зааны амьдралын хэв маягаас ямар гол санааг уншигчдад хүргэхийг зорьсон бэ?", keywords: ["адгаж тэвдэхгүй", "яарахгүй", "урт удаан"], sampleAnswer: "Өөрөө адгаж тэвдэхгүй, тайван амгалан байвал амьдрал ч урт удаан налайдаг гэсэн санааг хүргэхийг зорьсон." },
+                    { id: 5, domain: 2, points: 2, text: "5. Тугал байхад нь модчин эр зааныг хэрхэн зовоодог байсныг илэрхийлэх 2 үйлдлийг бичнэ үү.", keywords: ["чих", "цоолж", "шургааг", "уяж"], sampleAnswer: "Хоёр дэлбэн чихийг нь цоолж, шургаагаас уяж даапаалдаг байсан." },
+                    { id: 6, domain: 2, points: 2, text: "6. Шоглодог байсан эрийг худалдаж авсны дараа заан ямар хариу үйлдэл үзүүлсэн бэ?", keywords: ["нуруунаасаа", "хэмхэртэл", "шидсэн", "гэмш", "гурван зааны ажил"], sampleAnswer: "Нуруунаасаа хэмхэртэл нь шидэж гэмтээсэн боловч эхнэрийнх нь үгийг сонсоод гэмшиж, гурван зааны ажил хийсэн." },
+                    { id: 7, domain: 2, points: 2, text: "7. Эхээс зааны эерэг болон сөрөг зан чанарыг тодорхойлох үгсийг түүж бичээрэй.", keywords: ["амар амгалан", "ухаалаг", "ажилч", "хонзогнуур", "зуумхай"], sampleAnswer: "Эерэг: Амар амгалан, ухаалаг, авьяаслаг, ажилч хөдөлмөрч, нямбай. Сөрөг: Хонзогнуур, зуумхай." },
+                    { id: 8, domain: 2, points: 2, text: "8. Эхэд зааны гадаад болон дотоод шинжийг хэрхэн тодорхойлсон бэ?", keywords: ["хошуу", "чих", "тавхай", "ухаалаг", "амгалан"], sampleAnswer: "Гадаад шинж: Булчинлаг урт хошуутай, дэлбэн чихтэй, хийтэй тавхайтай. Дотоод шинж: Ухаалаг, ажилсаг, хонзогнуур боловч гэмшиж ухаардаг." },
+                    { id: 9, domain: 3, points: 3, text: "9. Зааныг “хонзогнуур, зуумхай” амьтан гэдгийг батлах үйл явдлын шалтгаан ба үр дагаврын хамаарлыг тодорхойлно уу.", keywords: ["шалтгаан", "тугал", "зов", "үр дагавар", "хорин жилийн дараа", "шидсэн", "гэмш"], sampleAnswer: "Шалтгаан: Тугал байхад нь чихийг нь цоолж уяж зовоосон. Үр дагавар 1: Хорин жилийн дараа өс санаж нуруунаасаа шидэж бэртээсэн. Үр дагавар 2: Ар гэрийг нь өрөвдөж гэмшээд тавхайгаа цоортол ажиллаж эвлэрсэн." }
+                ]
+            },
+            {
+                id: "v4", badge: "ХУВИЛБАР-4", title: "Гуйлга гуйдаг заан", author: "Ж.Мягмарсүрэн",
+                paragraphs: [
+                    "Өнөө цагт тэтгэвэрт гарсан заанууд их зовж байгаа сурагтай. Учир нь орчин үеийн техник, трактор машин нэвтэрснээр модон завод, ойн аж ахуйд зааны хүч хэрэггүй болж тэд ажилгүй болжээ. Зарим эзэд нь хөгширсөн заанаа тэжээж дийлэхгүй тул хотын гудамжаар дагуулан явж жуулчдаас мөнгө гуйлгадаг болсон байна.",
+                    "Ухаалаг заан эзнийхээ дохиогоор урт хошуугаа сунган мөнгө авч эзэндээ өгнө. Жуулчид зааныг өрөвдөн гадил жимс, чихэр, зоос өгнө. Гэвч засмал халуун зам, машины утаа, чимээ шуугиан ойн амьтан заанд туйлын их дарамт болдог. Зөөлөн хөрсөнд зохицсон тавхай нь хатуу асфальтан замд хагарч гэмтэнэ.",
+                    "Хүн төрөлхтөн хүч чадлыг нь залуу насанд нь ашиглачхаад хөгшрөхөөр нь гудамжинд гуйлга гуйлгаж байгаа нь харамсалтай. Байгаль амьтанд хүнлэг сэтгэлээр хандах цаг болжээ."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Орчин үед заанууд яагаад ажилгүй, “тэтгэвэрт” гарах болсон бэ?", keywords: ["техник", "трактор", "машин", "хэрэггүй"], sampleAnswer: "Орчин үеийн техник, трактор машин нэвтэрснээр зааны хүч хэрэггүй болж ажилгүй болсон." },
+                    { id: 2, domain: 1, points: 1, text: "2. Эзэд нь ажилгүй болсон заанаараа юу хийлгэдэг болсон бэ?", keywords: ["гудамж", "жуулчд", "мөнгө гуй"], sampleAnswer: "Хотын гудамжаар дагуулан явж жуулчдаас мөнгө гуйлгадаг болсон." },
+                    { id: 3, domain: 1, points: 1, text: "3. Хотын гудамжны ямар зүйлс заанд хамгийн их сөргөөр нөлөөлдөг вэ?", keywords: ["засмал зам", "машины утаа", "чимээ шуугиан", "тавхай"], sampleAnswer: "Халуун засмал зам, машины утаа, чимээ шуугиан зэрэг нь тавхайг нь гэмтээж их дарамт болдог." },
+                    { id: 4, domain: 1, points: 1, text: "4. Зохиолч энэ эхээрээ хүмүүст ямар гол санааг уриалсан бэ?", keywords: ["хүнлэг сэтгэл", "өрөвд", "хамгаал"], sampleAnswer: "Байгаль амьтанд хүнлэг сэтгэлээр хандаж, тэднийг хайрлан хамгаалахыг уриалсан." },
+                    { id: 5, domain: 2, points: 2, text: "5. Зааны байгалийн амьдрах орчин ба хотын гудамжны орчны ялгааг харьцуулан бичнэ үү.", keywords: ["ой", "зөөлөн хөрс", "засмал зам", "утаа", "тавхай"], sampleAnswer: "Ой мод зөөлөн хөрстэй, сэрүүн тайван бол хотын гудамж хатуу асфальтан замтай, утаа шуугиан ихтэй тул зааны тавхай гэмтдэг." },
+                    { id: 6, domain: 2, points: 2, text: "6. Жуулчид заанд хэрхэн ханддаг бэ? Эхээс 2 жишээ баримт бичнэ үү.", keywords: ["өрөвд", "гадил", "чихэр", "зоос"], sampleAnswer: "Жуулчид зааныг өрөвдөж гадил жимс, чихэр, зоос өгдөг." },
+                    { id: 7, domain: 2, points: 2, text: "7. Эздийн үйлдэл болон зааны дуулгавартай байдлыг харьцуулан дүгнэнэ үү.", keywords: ["ашигла", "тэжээж дийлэхгүй", "дохиогоор", "ухаалаг"], sampleAnswer: "Эзэд нь залуу насанд нь хүчийг нь ашиглачхаад хөгшрөхөөр нь гуйлга гуйлгаж байхад ухаалаг заан эзнийхээ дохиогоор дуулгавартай мөнгө авч өгсөөр байна." },
+                    { id: 8, domain: 2, points: 2, text: "8. “Тэтгэвэрт гарсан заан” гэх хэллэгийн утгыг тайлбарлаарай.", keywords: ["хөгширсөн", "ажилгүй", "хүч чадал"], sampleAnswer: "Хөгширч, техник технологийн улмаас ажилгүй болсон зааныг хүнтэй зүйрлэн 'тэтгэвэрт гарсан' гэж ёгтлон хэлсэн." },
+                    { id: 9, domain: 3, points: 3, text: "9. Техникийн дэвшил зааны амьдралд хэрхэн нөлөөлсөн шалтгаан, үр дагавар ба зохиолчийн дүгнэлтийг нэгтгэн тайлбарлана уу.", keywords: ["шалтгаан", "техник", "үр дагавар", "гуйлга", "хүнлэг"], sampleAnswer: "Шалтгаан: Ойн аж ахуйд машин техник нэвтэрсэн. Үр дагавар: Заанууд ажилгүй болж, хотын гудамжинд гуйлга гуйн тавхай нь гэмтэх болсон. Дүгнэлт: Хүн төрөлхтөн амьтныг ашиглаад хаях бус хүнлэг сэтгэлээр асран хамгаалах ёстой." }
+                ]
+            },
+            {
+                id: "v5", badge: "ХУВИЛБАР-5", title: "Гайхамшигт ургамал", author: "Д.Баттогтох",
+                paragraphs: [
+                    "Монгол нутагт ургадаг эмийн болон ашигт ургамлын дотор хүний эрүүл мэнд, амьдрал ахуйд онцгой тустай гайхамшигт ургамлууд олон бий. Тэдгээрийн нэг нь говь хээрийн бүсэд ургадаг чацаргана, чихэр өвс, алтан гагнуур зэрэг ургамал юм.",
+                    "Эрт дээр үеэс өвөг дээдэс маань ургамлын үндэс, навч, жимсийг зөв цагт нь түүж, байгаль эхээ гэмтээлгүйгээр эмчилгээ сувилгаанд хэрэглэж иржээ. Ургамлыг үндсээр нь булга татахыг хатуу цээрлэдэг байсан нь байгалийн нөхөн сэргэх чадварыг хамгаалсан ухаалаг уламжлал юм.",
+                    "Орчин үед эдгээр ургамлыг шинжлэх ухааны үндэстэй судалж, дэлхийн зах зээлд гаргах болсон нь бахархалтай ч нөгөө талаар хайр гамгүй түүж сүйтгэх аюул тулгарч байна."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Эхэд ямар ашигт ургамлуудыг нэрлэсэн бэ?", keywords: ["чацаргана", "чихэр өвс", "алтан гагнуур"], sampleAnswer: "Чацаргана, чихэр өвс, алтан гагнуур зэрэг ургамлыг нэрлэсэн." },
+                    { id: 2, domain: 1, points: 1, text: "2. Өвөг дээдэс ургамал түүхдээ юуг хатуу цээрлэдэг байсан бэ?", keywords: ["үндсээр нь", "булга татах"], sampleAnswer: "Ургамлыг үндсээр нь булга татахыг хатуу цээрлэдэг байсан." },
+                    { id: 3, domain: 1, points: 1, text: "3. Орчин үед ашигт ургамлуудад ямар аюул тулгарч байна вэ?", keywords: ["хайр гамгүй", "түүж сүйтгэх"], sampleAnswer: "Хайр гамгүй түүж сүйтгэх аюул тулгарч байна." },
+                    { id: 4, domain: 1, points: 1, text: "4. Ургамлыг зөв цагт нь түүх уламжлал ямар ач холбогдолтой вэ?", keywords: ["нөхөн сэргэх", "гэмтээлгүй"], sampleAnswer: "Байгаль эхээ гэмтээлгүй, ургамлын нөхөн сэргэх чадварыг хамгаалах ач холбогдолтой." },
+                    { id: 5, domain: 2, points: 2, text: "5. Эртний өвөг дээдсийн хандлага ба орчин үеийн хүмүүсийн ургамалд хандах хандлагыг харьцуулна уу.", keywords: ["цээрлэдэг", "хамгаал", "хайр гамгүй", "сүйтгэх"], sampleAnswer: "Өвөг дээдэс үндсийг нь үлдээж байгалийн нөхөн сэргэлтийг хамгаалдаг байсан бол орчин үед ашиг хонжоо хайж хайр гамгүй түүж сүйтгэх хандлага гарч байна." },
+                    { id: 6, domain: 2, points: 2, text: "6. Ашигт ургамлыг шинжлэх ухааны үндэстэй судлахын эерэг үр дүн юу вэ?", keywords: ["дэлхийн зах зээл", "эрүүл мэнд", "эмчилгээ"], sampleAnswer: "Хүний эрүүл мэнд, эмчилгээ сувилгаанд ашиглаж, дэлхийн зах зээлд гаргах боломж бүрдсэн." },
+                    { id: 7, domain: 2, points: 2, text: "7. “Байгаль эхээ гэмтээлгүйгээр хэрэглэх” гэдэг санааг өөрийн үгээр тайлбарлан бичнэ үү.", keywords: ["үндэс", "нөхөн сэргэх", "зохистой"], sampleAnswer: "Ургамлыг устгаж мөхөөхгүйгээр, үндэс үрийг нь үлдээн дахин ургах нөхцөлийг хангаж зохистой ашиглахыг хэлнэ." },
+                    { id: 8, domain: 2, points: 2, text: "8. Эхэд дурдсан ургамал хамгаалах ардын уламжлалаас 2 жишээ гаргана уу.", keywords: ["зөв цагт", "үндсээр нь булга татахгүй"], sampleAnswer: "1) Зөв цагт нь түүх. 2) Үндсээр нь булга татахыг цээрлэх." },
+                    { id: 9, domain: 3, points: 3, text: "9. Ашигт ургамлыг ашиглах ба хамгаалах тэнцвэрийг хэрхэн хадгалах талаар эхийн санаанд тулгуурлан дүгнэлт бичнэ үү.", keywords: ["уламжлал", "шинжлэх ухаан", "хамгаал", "зохистой"], sampleAnswer: "Өвөг дээдсийн байгаль хамгаалах уламжлалт цээрийг орчин үеийн шинжлэх ухаантай хослуулж, тарималжуулах, зохистой түүх замаар хойч үедээ өвлүүлэх хэрэгтэй." }
+                ]
+            },
+            {
+                id: "v6", badge: "ХУВИЛБАР-6", title: "Солонго", author: "Д.Баттогтох",
+                paragraphs: [
+                    "Зуны аадар борооны дараа тэнгэрийн хаяанд долоон өнгийн солонго татахыг хараад баясдаггүй хүн үгүй биз ээ. Монголчууд солонгыг тэнгэр газар хоёрыг холбосон гүүр, сайн сайхны бэлгэдэл хэмээн дээдэлдэг. Солонго татсан зүг рүү хуруугаараа чичлэхийг цээрлэдэг уламжлалтай.",
+                    "Шинжлэх ухааны үүднээс үзвэл солонго нь агаар мандалд хөвж буй борооны жижиг дуслуудад нарны гэрэл хугарч, ойсны үр дүнд үүсдэг оптик үзэгдэл юм. Нарны цагаан гэрэл усан дусал дотор орохдоо улаан, улбар шар, шар, ногоон, цэнхэр, хөх, ягаан гэсэн долоон өнгө болон задардаг.",
+                    "Ардын бэлгэдэл сэтгэлгээ ба байгалийн шинжлэх ухааны тайлбар хоёр ийнхүү нэгэн үзэгдлийг хоёр өөр өнцгөөс яруу сайхнаар тайлбарладаг ажээ."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Монголчууд солонгыг юутай зүйрлэн дээдэлдэг вэ?", keywords: ["тэнгэр газар", "гүүр", "бэлгэдэл"], sampleAnswer: "Тэнгэр газар хоёрыг холбосон гүүр, сайн сайхны бэлгэдэл хэмээн дээдэлдэг." },
+                    { id: 2, domain: 1, points: 1, text: "2. Солонго татах үед монголчууд юуг цээрлэдэг вэ?", keywords: ["хуруугаараа чичлэх"], sampleAnswer: "Солонго татсан зүг рүү хуруугаараа чичлэхийг цээрлэдэг." },
+                    { id: 3, domain: 1, points: 1, text: "3. Шинжлэх ухааны тайлбараар солонго ямар үзэгдэл вэ?", keywords: ["оптик", "гэрэл хугарч", "ойсны"], sampleAnswer: "Борооны жижиг дуслуудад нарны гэрэл хугарч, ойсны үр дүнд үүсдэг оптик үзэгдэл." },
+                    { id: 4, domain: 1, points: 1, text: "4. Нарны цагаан гэрэл усан дусалд орохдоо хэдэн өнгө болон задардаг вэ?", keywords: ["долоон өнгө", "7"], sampleAnswer: "Долоон өнгө болон задардаг." },
+                    { id: 5, domain: 2, points: 2, text: "5. Солонгын тухай ардын сэтгэлгээ ба шинжлэх ухааны тайлбарын ялгааг харьцуулан бичнэ үү.", keywords: ["бэлгэдэл", "гүүр", "оптик", "гэрэл хугарч"], sampleAnswer: "Ардын сэтгэлгээ нь сайн сайхны бэлгэдэл, тэнгэр газрын гүүр гэж уран сайхнаар дээдэлдэг бол шинжлэх ухаан нь нарны гэрэл усан дусалд хугарах оптик үзэгдэл гэж бодитоор тайлбарладаг." },
+                    { id: 6, domain: 2, points: 2, text: "6. Солонго үүсэхэд ямар хоёр байгалийн нөхцөл заавал шаардлагатай вэ?", keywords: ["бороо", "усан дусал", "нарны гэрэл"], sampleAnswer: "1) Агаарт хөвж буй борооны усан дуслууд. 2) Нарны гэрэл." },
+                    { id: 7, domain: 2, points: 2, text: "7. Солонго руу хуруугаараа чичлэхийг цээрлэдэг уламжлалын цаад утга юу вэ?", keywords: ["хүндэтгэх", "дээдлэх", "бэлгэдэл"], sampleAnswer: "Байгалийн үзэсгэлэнт үзэгдэл, сайн сайхны бэлгэдлийг хүндэтгэн дээдлэх соёл юм." },
+                    { id: 8, domain: 2, points: 2, text: "8. Эхийн төгсгөл хэсгийн гол санааг өөрийн үгээр тайлбарлаарай.", keywords: ["хоёр өөр өнцөг", "нэгэн үзэгдэл", "тайлбар"], sampleAnswer: "Нэг ижил байгалийн үзэгдлийг ардын уламжлалт бэлгэдэл болон шинжлэх ухааны мэдлэг хоёр өөр өнцгөөс баяжуулан тайлбарладаг." },
+                    { id: 9, domain: 3, points: 3, text: "9. Байгалийн үзэгдлийг уламжлалт сэтгэлгээ ба шинжлэх ухааны үүднээс хослуулан ойлгохын ач холбогдлыг дүгнэж бичнэ үү.", keywords: ["уламжлал", "шинжлэх ухаан", "хайрлах", "танин мэдэх"], sampleAnswer: "Уламжлалт бэлгэдэл нь байгалиа хайрлан хүндэтгэх сэтгэлийг төлөвшүүлдэг бол шинжлэх ухааны мэдлэг нь ертөнцийн зүй тогтлыг бодитоор танин мэдэхэд тусалдаг." }
+                ]
+            },
+            {
+                id: "v7", badge: "ХУВИЛБАР-7", title: "Хонжоо нь хор болно", author: "Д.Баттогтох",
+                paragraphs: [
+                    "Хөдөлмөрлөж бүтээлгүйгээр гэнэт амар хялбар аргаар олз омог олохыг шунахыг монголчууд “хонжоо хайх” гэдэг. Гэвч үнэ цэнгүй олдсон зүйл хүнд тогтдоггүй, харин ч эргээд гай зовлон дагуулдгийг “Хонжоо нь хор болно” хэмээн сургажээ.",
+                    "Эртний нэгэн үлгэрт шуналтай хүн бусдын гээсэн алтан зоосыг нууж аваад, түүнийгээ алдахаас айж шөнө бүр нойргүй хоносоор эцэст нь өвчин туссан тухай өгүүлдэг. Мөн мөрийтэй тоглоом, хууран мэхлэлтээр олсон мөнгө хүний нэр төр, итгэлцлийг нэг мөсөн сүйтгэдэг.",
+                    "Ариун цагаан хөдөлмөрөөр олсон бага боловч орлого хүнд амар амгалан, баяр баясгалан авчирдаг бол шударга бус хонжоо нь сэтгэлийн зовлон, хор хөнөөл болж хувирдаг жамтай."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Монголчууд юуг “хонжоо хайх” гэж нэрлэдэг вэ?", keywords: ["хөдөлмөрлөж бүтээлгүй", "амар хялбар", "олз омог"], sampleAnswer: "Хөдөлмөрлөж бүтээлгүйгээр гэнэт амар хялбар аргаар олз омог олохыг шунахыг хэлнэ." },
+                    { id: 2, domain: 1, points: 1, text: "2. Алтан зоос нууж авсан шуналтай хүн яагаад өвчин туссан бэ?", keywords: ["алдахаас айж", "нойргүй"], sampleAnswer: "Нууж авсан зоосоо алдахаас айж шөнө бүр нойргүй хоносоор өвчин туссан." },
+                    { id: 3, domain: 1, points: 1, text: "3. Мөрийтэй тоглоом, хууран мэхлэлт хүний юуг сүйтгэдэг гэсэн бэ?", keywords: ["нэр төр", "итгэлцэл"], sampleAnswer: "Хүний нэр төр, итгэлцлийг нэг мөсөн сүйтгэдэг." },
+                    { id: 4, domain: 1, points: 1, text: "4. Ариун цагаан хөдөлмөрөөр олсон орлого хүнд юу авчирдаг вэ?", keywords: ["амар амгалан", "баяр баясгалан"], sampleAnswer: "Хүнд амар амгалан, баяр баясгалан авчирдаг." },
+                    { id: 5, domain: 2, points: 2, text: "5. Ариун цагаан хөдөлмөрийн орлого ба шударга бус хонжоо хоёрын үр дагаврыг харьцуулна уу.", keywords: ["амар амгалан", "баяр баясгалан", "сэтгэлийн зовлон", "хор"], sampleAnswer: "Ариун хөдөлмөрийн орлого амар амгалан, баяр баясгалан авчирдаг бол шударга бус хонжоо сэтгэлийн зовлон, нэр төрийн уналт авчирдаг." },
+                    { id: 6, domain: 2, points: 2, text: "6. “Үнэ цэнгүй олдсон зүйл хүнд тогтдоггүй” гэх санааг эхийн жишээгээр батална уу.", keywords: ["зоос", "нойргүй", "мөрийтэй тоглоом", "итгэлцэл"], sampleAnswer: "Бусдын гээсэн зоосыг авсан хүн тайван амьдарч чадалгүй өвчин туссан, мөн мөрийтэй тоглоомоор олсон мөнгө итгэлцлийг сүйтгэдэг жишээгээр баталсан." },
+                    { id: 7, domain: 2, points: 2, text: "7. Эхэд дурдсан шуналтай хүний сэтгэл зүйн байдлыг тодорхойлно уу.", keywords: ["айдас", "түгшүүр", "нойргүй"], sampleAnswer: "Бусдын юмыг авсан тул баригдах, алдах вий гэсэн байнгын айдас түгшүүртэй байсан." },
+                    { id: 8, domain: 2, points: 2, text: "8. “Хонжоо нь хор болно” гэх зүйр үгийн шууд ба шилжсэн утгыг тайлбарлаарай.", keywords: ["шударга бус", "хор хөнөөл", "гай зовлон"], sampleAnswer: "Шударга бусаар олсон ашиг хонжоо нь хүнд сайн сайхныг бус харин сэтгэл санаа, амьдралд нь хор хөнөөл, гай зовлон авчирдаг гэсэн утгатай." },
+                    { id: 9, domain: 3, points: 3, text: "9. Орчин үеийн залууст “Хонжоо нь хор болно” гэх сургамж ямар ач холбогдолтойг 3 үндэслэлээр дүгнэн бичнэ үү.", keywords: ["хөдөлмөр", "шударга", "нэр төр", "мөрийтэй"], sampleAnswer: "1) Амар хялбар аргаар баяжих гэсэн цахим луйвар, мөрийтэй тоглоомоос сэргийлнэ. 2) Хөдөлмөрлөж бүтээхийн үнэ цэнийг ойлгуулна. 3) Хүний нэр төр, итгэлцлийг эрхэмлэх ёс суртахуунд сургана." }
+                ]
+            },
+            {
+                id: "v8", badge: "ХУВИЛБАР-8", title: "Монгол хүн жинс, хөөрөг, гаанс хэрэглэсэн түүх", author: "Д.Баттогтох",
+                paragraphs: [
+                    "Монголчуудын уламжлалт соёлд эрхэмлэн хэрэглэж ирсэн эд хэрэглэл бүр өөрийн түүх, бэлгэдэлтэй. Манжийн эрхшээлийн үед ноёд түшмэдийн малгайн оройд зэрэг дэвийг илтгэх чулуун “жинс” хаддаг уламжлал тогтжээ. Харин эгэл ардууд ч ур хийц сайтай хөөрөг, гаансыг эрхэмлэн хэрэглэж, мэндлэх хүндлэх ёсны чухал хэрэглүүр болгон хөгжүүлсэн байна.",
+                    "Хөөрөг зөрүүлэн тамхилах нь зөвхөн тамхи татах бус, эв найрамдал, хүндэтгэл, амар мэндийг эрэх гүн утгатай ёсон юм. Уурлаж маргалдсан хүмүүс хүртэл хөөрөг зөрүүлбэл эвлэрдэг уламжлалтай байв.",
+                    "Түүнчлэн хаш, мана, чүнчигноров зэрэг үнэт чулуугаар хөөрөг, гаансны толгой урладаг нь монгол дархчуудын ур ухаан, байгалийн чулууг таних өндөр соёлын илэрхийлэл билээ."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Малгайн оройд хаддаг “жинс” ямар зориулалттай байсан бэ?", keywords: ["зэрэг дэв", "ноёд түшмэд"], sampleAnswer: "Ноёд түшмэдийн зэрэг дэвийг илтгэх зориулалттай байсан." },
+                    { id: 2, domain: 1, points: 1, text: "2. Хөөрөг зөрүүлэн тамхилах нь ямар гүн утгатай ёсон бэ?", keywords: ["эв найрамдал", "хүндэтгэл", "амар мэнд"], sampleAnswer: "Эв найрамдал, хүндэтгэл, амар мэндийг эрэх гүн утгатай ёсон юм." },
+                    { id: 3, domain: 1, points: 1, text: "3. Хөөрөг, гаансны толгойг ямар үнэт чулуугаар урладаг вэ?", keywords: ["хаш", "мана", "чүнчигноров"], sampleAnswer: "Хаш, мана, чүнчигноров зэрэг үнэт чулуугаар урладаг." },
+                    { id: 4, domain: 1, points: 1, text: "4. Уурлаж маргалдсан хүмүүс хөөрөг зөрүүлбэл яадаг уламжлалтай байсан бэ?", keywords: ["эвлэрдэг"], sampleAnswer: "Уурлаж маргалдсан хүмүүс хүртэл эвлэрдэг уламжлалтай байв." },
+                    { id: 5, domain: 2, points: 2, text: "5. Жинс ба хөөрөг хоёрын хэрэглээний зориулалтын ялгааг харьцуулан бичнэ үү.", keywords: ["зэрэг дэв", "ноёд", "мэндлэх", "эв найрамдал", "ардууд"], sampleAnswer: "Жинс нь ноёд түшмэдийн зэрэг дэв, албан тушаалыг ялгах тэмдэг бол хөөрөг нь хүн бүрийн мэндлэх хүндлэх, эв найрамдлын бэлгэдэл юм." },
+                    { id: 6, domain: 2, points: 2, text: "6. Хөөрөг гаанс урлах соёл нь монголчуудын ямар чадварыг харуулдаг вэ?", keywords: ["дархчууд", "ур ухаан", "чулууг таних"], sampleAnswer: "Монгол дархчуудын ур ухаан болон байгалийн үнэт чулууг таньж боловсруулах өндөр соёлыг харуулдаг." },
+                    { id: 7, domain: 2, points: 2, text: "7. “Хөөрөг зөрүүлэх нь зөвхөн тамхи татах бус” гэх өгүүлбэрийн утгыг дэлгэрүүлэн тайлбарлана уу.", keywords: ["мэндлэх", "хүндэтгэл", "эвлэрэх", "соёл"], sampleAnswer: "Энэ нь зуршил төдий бус харин бие биеэ хүндэтгэх, амар мэндээ мэдэлцэх, эв эеийг хичээх харилцааны соёл юм." },
+                    { id: 8, domain: 2, points: 2, text: "8. Эхэд дурдсан уламжлалт эд хэрэглэлийн бэлгэдэл чанарыг тодорхойлно уу.", keywords: ["түүх", "бэлгэдэл", "хүндэтгэл"], sampleAnswer: "Монголчуудын хэрэглэж ирсэн эд хэрэглэл бүр энгийн хэрэгцээнээс гадна түүх, бэлгэдэл, хүндэтгэлийн утга агуулдаг." },
+                    { id: 9, domain: 3, points: 3, text: "9. Монголчуудын хөөрөг зөрүүлэн мэндлэх ёсны нийгмийн харилцаанд гүйцэтгэх үүргийг дүгнэн бичнэ үү.", keywords: ["эв найрамдал", "маргаан", "хүндэтгэл", "уламжлал"], sampleAnswer: "Хөөрөг зөрүүлэх ёс нь хүмүүсийн хооронд хүндэтгэл бий болгож, уур уцаар маргааныг намжаан нийгэмд эв найрамдлыг бэхжүүлэх чухал үүрэгтэй." }
+                ]
+            },
+            {
+                id: "v9", badge: "ХУВИЛБАР-9", title: "Хаданд ургасан хайлаас", author: "Д.Баттогтох",
+                paragraphs: [
+                    "Үржил шимт хөрсөнд бус, хатуу хүрэн хадны ан цавд үндсээ шигтгэн ургасан ганц хайлаас мод говийн их цөлд сүндэрлэн харагдана. Зуны аагим халуун, өвлийн тэсгим хүйтэн, ширүүн салхи шуургыг сөрөн зогсох тэр модны үндэс чулууг тэврэн бат бэх ургажээ.",
+                    "Хүн түүнийг хараад ямар их тэсвэр хатуужил, амьдрахын төлөөх тэмцэл вэ хэмээн өөрийн эрхгүй биширнэ. Зөөлөн хөрсөнд ургасан мод салхинд амархан булгарах нь бий, харин хадны ан цавд ургасан хайлаас хэзээ ч унадаггүй.",
+                    "Хүний амьдрал ч үүнтэй адил. Бэрхшээл зовлонг даван туулж хатуужсан хүн амьдралын ямар ч шуурганд нугардаггүй бат суурьтай болдог ажээ."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Хайлаас мод хаана ургасан бэ?", keywords: ["хатуу хүрэн хад", "хадны ан цав", "говь"], sampleAnswer: "Говийн их цөлд хатуу хүрэн хадны ан цавд үндсээ шигтгэн ургасан." },
+                    { id: 2, domain: 1, points: 1, text: "2. Хайлаас мод байгалийн ямар хатуу ширүүн нөхцөлийг сөрөн ургадаг вэ?", keywords: ["аагим халуун", "тэсгим хүйтэн", "салхи шуурга"], sampleAnswer: "Зуны аагим халуун, өвлийн тэсгим хүйтэн, ширүүн салхи шуургыг сөрөн ургадаг." },
+                    { id: 3, domain: 1, points: 1, text: "3. Зөөлөн хөрсөнд ургасан мод ба хаданд ургасан хайлаасны ялгаа юу вэ?", keywords: ["амархан булгар", "хэзээ ч унадаггүй", "бат бэх"], sampleAnswer: "Зөөлөн хөрсний мод салхинд амархан булгардаг бол хадны ан цавд ургасан хайлаас хэзээ ч унадаггүй." },
+                    { id: 4, domain: 1, points: 1, text: "4. Зохиолч хаданд ургасан хайлаасыг хүний амьдралтай хэрхэн зүйрлэсэн бэ?", keywords: ["бэрхшээл", "хатуужсан", "нугардаггүй"], sampleAnswer: "Бэрхшээл зовлонг даван туулж хатуужсан хүн амьдралын ямар ч шуурганд нугардаггүй хэмээн зүйрлэсэн." },
+                    { id: 5, domain: 2, points: 2, text: "5. “Үндэс нь чулууг тэврэн бат бэх ургажээ” гэх дүрслэлийн утгыг тайлбарлаарай.", keywords: ["амьдрах тэмцэл", "бат суурь", "тэсвэр"], sampleAnswer: "Хэцүү орчинд амьдрахын тулд хатуу чулуутай барьцалдан, ямар ч хүчинд дийлдэхгүй бат суурьтай болсныг уран сайхнаар дүрсэлсэн." },
+                    { id: 6, domain: 2, points: 2, text: "6. Зөөлөн хөрсний мод ба хадны хайлаасны жишээг хүний зан чанартай холбон харьцуулна уу.", keywords: ["бэлэнчлэх", "бэрхшээл", "тэсвэр хатуужил"], sampleAnswer: "Бэлэн зөөлөн орчинд өссөн хүн бэрхшээлд амархан шантрах талтай бол зовлон бэрхшээлийг туулсан хүн сэтгэлийн хаттай, тууштай болдог." },
+                    { id: 7, domain: 2, points: 2, text: "7. Эхэд хайлаас модыг хараад хүнд ямар мэдрэмж төрдөг гэсэн бэ?", keywords: ["тэсвэр хатуужил", "амьдрахын төлөөх тэмцэл", "биширнэ"], sampleAnswer: "Тэсвэр хатуужил, амьдрахын төлөөх тэмцлийг нь хараад өөрийн эрхгүй бишрэх мэдрэмж төрдөг." },
+                    { id: 8, domain: 2, points: 2, text: "8. “Амьдралын шуурга” гэх шилжсэн утгатай үгийн тайлбарыг бичнэ үү.", keywords: ["бэрхшээл", "зовлон", "сорилт"], sampleAnswer: "Хүний амьдралд тохиолдох гэнэтийн бэрхшээл, зовлон зүдгүүр, хүнд сорилтуудыг хэлнэ." },
+                    { id: 9, domain: 3, points: 3, text: "9. Энэхүү эхээс чи өөртөө ямар урам зориг, сургамж авсан бэ? Эхийн баримтад тулгуурлан дүгнэж бичнэ үү.", keywords: ["бэрхшээл", "шантрахгүй", "хатуужил", "хайлаас"], sampleAnswer: "Хадны ан цавд ч амьдрал цэцэглэдэг шиг хүнд хэцүү нөхцөлд шантарч бууж өгөлгүй, бэрхшээлийг өөрийгөө хатуужуулах боломж болгон даван туулах ёстой гэсэн сургамж авлаа." }
+                ]
+            },
+            {
+                id: "v10", badge: "ХУВИЛБАР-10", title: "Нисдэг сүрэг", author: "Д.Баттогтох",
+                paragraphs: [
+                    "Намрын сэрүүн унаж, өвс ургамал хагдрах цагаар усны шувууд дулаан орныг зорин сүрэглэн нисдэг. Тэд тэнгэрт гурвалжин хэлбэр үүсгэн жигдхэн цуварч нисэх нь гайхалтай. Сүргийн тэргүүнд хамгийн хүчтэй, туршлагатай шувуу нисэж салхи зүснэ. Ард нь нисэж буй шувууд тэргүүн шувууны үүсгэсэн агаарын урсгалд хүч хэмнэн нисдэг байна.",
+                    "Тэргүүн шувуу ядарвал хойш ухарч, өөр нэг хүчтэй шувуу түүний байрыг эзэлнэ. Мөн сүргийн аль нэг шувуу өвдөх юм уу шархдаж хоцорвол хоёр шувуу түүнийг орхилгүй хамт бууж, эдгэртэл нь эсвэл амьсгал хураатал нь сахин хамгаалдаг гайхамшигт журамтай.",
+                    "Шувуудын энэ эв нэгдэл, бие биеэ гэх нинжин сэтгэл нь хүн төрөлхтөнд ч үлгэр дуурайл болохуйц билээ."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Усны шувууд тэнгэрт ямар хэлбэр үүсгэн нисдэг вэ?", keywords: ["гурвалжин"], sampleAnswer: "Гурвалжин хэлбэр үүсгэн жигдхэн цуварч нисдэг." },
+                    { id: 2, domain: 1, points: 1, text: "2. Сүргийн тэргүүнд ямар шувуу нисдэг вэ?", keywords: ["хүчтэй", "туршлагатай"], sampleAnswer: "Хамгийн хүчтэй, туршлагатай шувуу нисэж салхи зүсдэг." },
+                    { id: 3, domain: 1, points: 1, text: "3. Тэргүүн шувуу ядарвал ямар зохицуулалт хийдэг вэ?", keywords: ["хойш ухарч", "өөр нэг", "байрыг эзэлнэ"], sampleAnswer: "Хойш ухарч, өөр нэг хүчтэй шувуу түүний байрыг эзэлдэг." },
+                    { id: 4, domain: 1, points: 1, text: "4. Аль нэг шувуу өвдөж хоцорвол сүргийн бусад шувууд яадаг вэ?", keywords: ["хоёр шувуу", "хамт бууж", "сахин хамгаал"], sampleAnswer: "Хоёр шувуу түүнийг орхилгүй хамт бууж, эдгэртэл нь эсвэл амьсгал хураатал нь сахин хамгаалдаг." },
+                    { id: 5, domain: 2, points: 2, text: "5. Шувууд гурвалжин хэлбэрээр нисэхийн шинжлэх ухаанч ач тус юу вэ?", keywords: ["салхи зүс", "агаарын урсгал", "хүч хэмнэх"], sampleAnswer: "Тэргүүн шувуу салхи зүссэнээр ард нь яваа шувууд агаарын урсгалд хүчээ хэмнэн хол зам туулах боломжтой болдог." },
+                    { id: 6, domain: 2, points: 2, text: "6. Шувуудын сүргийн зохион байгуулалтаас илрэх 2 үнэт чанарыг нэрлэнэ үү.", keywords: ["эв нэгдэл", "хариуцлага", "нинжин сэтгэл", "бие биеэ"], sampleAnswer: "1) Хамтын эв нэгдэл, үүрэг хариуцлагаа ээлжлэн үүрэх чанар. 2) Нөхрөө хүнд үед хаяхгүй асран хамгаалах нинжин сэтгэл." },
+                    { id: 7, domain: 2, points: 2, text: "7. Эхэд дурдсан “тэргүүн шувуу”-ны үүргийг хүний нийгмийн удирдагчтай харьцуулан тайлбарлаарай.", keywords: ["удирдагч", "манлайл", "бэрхшээл", "ээлжлэх"], sampleAnswer: "Жинхэнэ манлайлагч хүнд хэцүүг түрүүлж үүрэн бусдадаа зам заадаг, мөн ядарсан үедээ бусдадаа боломж олгодог ухаалаг зохион байгуулалттай." },
+                    { id: 8, domain: 2, points: 2, text: "8. “Салхи зүсэх” гэх хэллэгийн утгыг тайлбарлан бичнэ үү.", keywords: ["урд", "саад", "сөрөх"], sampleAnswer: "Хамгийн түрүүнд явж, өмнөөс ирэх агаарын эсэргүүцэл, бэрхшээлийг биеэрээ сөрөн туулахыг хэлнэ." },
+                    { id: 9, domain: 3, points: 3, text: "9. “Нисдэг сүрэг” эхээс анги хамт олон, багийн ажиллагаанд хэрэгжүүлж болох 3 сургамжийг дүгнэн бичнэ үү.", keywords: ["баг", "хамт олон", "туслах", "эв нэгдэл"], sampleAnswer: "1) Нэг зорилгын төлөө эв нэгдэлтэй ажиллавал хүч хэмнэж амжилтад хүрнэ. 2) Ачааллыг нэг хүнд үүрүүлэлгүй ээлжлэн хуваалцах хэрэгтэй. 3) Хоцорсон, ядарсан нэгнээ орхилгүй тусалж дэмжих ёстой." }
+                ]
+            },
+            {
+                id: "v11", badge: "ХУВИЛБАР-11", title: "Багш шавийн барилдлага (А хувилбар)", author: "Д.Баттогтох",
+                paragraphs: [
+                    "Монголчууд эрт дээр үеэс “Эрдэм номын эх багшаас” хэмээн багшийг эцэг эхийн адил хүндэтгэн дээдэлж иржээ. Багш шавийн барилдлага гэдэг нь зөвхөн мэдлэг дамжуулах харилцаа бус, харин хүнийг хүн болгон төлөвшүүлэх сэтгэл зүрхний нандин холбоо юм.",
+                    "Сайн багш шавийнхаа авьяас билгийг нээж, алдааг нь уучлан засаж, зөв замд хөтөлдөг. Харин сайн шавь багшийнхаа сургаалыг чин сэтгэлээсээ сонсож, эрдэм мэдлэгт шамдан, багшийнхаа нэрийг өндөрт өргөж явдаг уламжлалтай.",
+                    "Цаг хугацаа өнгөрч, шавь нь өндөр албан тушаалд хүрсэн ч багшийнхаа өмнө даруу төлөв байж, ачийг нь санаж явах нь монгол ёс суртахууны эрхэм чанар билээ."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Монголчууд багшийг хэнтэй адилтган хүндэтгэдэг вэ?", keywords: ["эцэг эх"], sampleAnswer: "Эцэг эхийн адил хүндэтгэн дээдэлдэг." },
+                    { id: 2, domain: 1, points: 1, text: "2. Багш шавийн барилдлага гэж юуг хэлдэг вэ?", keywords: ["хүн болгон төлөвшүүлэх", "сэтгэл зүрхний", "холбоо"], sampleAnswer: "Зөвхөн мэдлэг дамжуулах бус, хүнийг хүн болгон төлөвшүүлэх сэтгэл зүрхний нандин холбоог хэлнэ." },
+                    { id: 3, domain: 1, points: 1, text: "3. Сайн багш шавьдаа ямар үүрэг гүйцэтгэдэг вэ?", keywords: ["авьяас билгийг нээ", "алдааг нь засаж", "зөв замд"], sampleAnswer: "Шавийнхаа авьяас билгийг нээж, алдааг нь уучлан засаж, зөв замд хөтөлдөг." },
+                    { id: 4, domain: 1, points: 1, text: "4. Шавь нь өндөр албан тушаалд хүрсэн ч багшдаа хэрхэн хандах ёстой вэ?", keywords: ["даруу төлөв", "ачийг нь санаж"], sampleAnswer: "Багшийнхаа өмнө даруу төлөв байж, ачийг нь санаж явах ёстой." },
+                    { id: 5, domain: 2, points: 2, text: "5. Сайн багш ба сайн шавийн үүрэг хариуцлагыг харьцуулан бичнэ үү.", keywords: ["чиглүүлэх", "нээх", "сонсох", "шамдах", "нэрийг өргөх"], sampleAnswer: "Багш авьяасыг нээж зөв чиглүүлдэг бол шавь сургаалыг сонсож, эрдэмд шамдан багшийнхаа нэрийг өндөрт өргөх үүрэгтэй." },
+                    { id: 6, domain: 2, points: 2, text: "6. “Эрдэм номын эх багшаас” гэх хэлцийн утгыг тайлбарлаарай.", keywords: ["суурь", "чиглүүлэгч", "мэдлэг"], sampleAnswer: "Хүний сурч боловсрох, эрдэм мэдлэгтэй болох анхны суурь, зөв чиглүүлэгч нь багш байдаг гэсэн утгатай." },
+                    { id: 7, domain: 2, points: 2, text: "7. Эхэд дурдсан “сэтгэл зүрхний нандин холбоо” гэдгийг өөрийн үгээр тайлбарлана уу.", keywords: ["итгэл", "хүндэтгэл", "хайр"], sampleAnswer: "Багш шавь хоёрын хоорондын харилцан итгэлцэл, хүндэтгэл, хүн ёсны дотно харилцааг хэлнэ." },
+                    { id: 8, domain: 2, points: 2, text: "8. Монгол ёс суртахууны эрхэм чанар гэж юуг онцолсон бэ?", keywords: ["ачийг санах", "даруу төлөв"], sampleAnswer: "Амжилтад хүрсэн ч биеэ тоолгүй, багшийнхаа ачийг санаж даруу төлөв байх чанарыг онцолсон." },
+                    { id: 9, domain: 3, points: 3, text: "9. Орчин үеийн сургуулийн орчинд багш шавийн барилдлагыг хэрхэн бэхжүүлэх талаар эхийн санаанд тулгуурлан дүгнэнэ үү.", keywords: ["хүндэтгэл", "хичээл зүтгэл", "харилцаа", "талархал"], sampleAnswer: "Багш шавиа ойлгож урамшуулах, шавь нь багшийнхаа хөдөлмөрийг хүндэтгэн хичээл зүтгэл гаргаж, харилцан итгэлцэл дээр суурилснаар бат бэх барилдлага үүснэ." }
+                ]
+            },
+            {
+                id: "v12", badge: "ХУВИЛБАР-12", title: "Багш шавийн барилдлага (Б хувилбар)", author: "Д.Баттогтох",
+                paragraphs: [
+                    "Нэгэн эрдэмтэн багшаас шавь нар нь “Та бидэнд бүх эрдмээ зааж дууссан уу?” гэж асуухад багш инээмсэглэн: “Би та нарт бүх мэдлэгээ өгсөн, харин ганцхан зүйлийг өөрсдөө олохыг үлдээсэн. Тэр нь тасралтгүй суралцах эрмэлзэл юм” гэж хариулжээ.",
+                    "Жинхэнэ багш шавьдаа бэлэн загас барьж өгдөггүй, харин загас барих аргыг зааж өгдөг гэдэг. Өөрөөр хэлбэл, бие даан сэтгэх, асуудлыг шийдвэрлэх чадварыг эзэмшүүлэх нь багшийн хамгийн том эрдэм юм.",
+                    "Багшийн заасан эрдмийг амьдралдаа бүтээлчээр хэрэгжүүлж, багшаасаа давж сэтгэх нь шавийн зүгээс багшдаа барих хамгийн том хариу ачлал билээ."
+                ],
+                questions: [
+                    { id: 1, domain: 1, points: 1, text: "1. Эрдэмтэн багш шавь нартаа өөрсдөө олохыг үлдээсэн ганц зүйл нь юу вэ?", keywords: ["тасралтгүй суралцах", "эрмэлзэл"], sampleAnswer: "Тасралтгүй суралцах эрмэлзэл юм." },
+                    { id: 2, domain: 1, points: 1, text: "2. Багшийн хамгийн том эрдэм юу гэж эхэд тодорхойлсон бэ?", keywords: ["бие даан сэтгэх", "асуудлыг шийдвэрлэх"], sampleAnswer: "Шавьдаа бие даан сэтгэх, асуудлыг шийдвэрлэх чадварыг эзэмшүүлэх явдал." },
+                    { id: 3, domain: 1, points: 1, text: "3. Шавийн зүгээс багшдаа барих хамгийн том хариу ачлал юу вэ?", keywords: ["бүтээлчээр хэрэгжүүлэх", "давж сэтгэх"], sampleAnswer: "Заасан эрдмийг амьдралдаа бүтээлчээр хэрэгжүүлж, багшаасаа давж сэтгэх явдал." },
+                    { id: 4, domain: 1, points: 1, text: "4. Жинхэнэ багш шавьдаа юуг зааж өгдөг хэмээн зүйрлэсэн бэ?", keywords: ["загас барих арга"], sampleAnswer: "Бэлэн загас барьж өгдөггүй, харин загас барих аргыг зааж өгдөг хэмээн зүйрлэсэн." },
+                    { id: 5, domain: 2, points: 2, text: "5. “Бэлэн загас өгөх” ба “Загас барих арга заах” хоёр зүйрлэлийн ялгааг тайлбарлаарай.", keywords: ["бэлэн мэдлэг", "арга барил", "бие даах"], sampleAnswer: "Бэлэн загас өгөх нь зөвхөн бэлэн хариулт цээжлүүлэх бол загас барих арга заах нь өөрөө бие даан суралцах, сэтгэх арга барилд сургахыг хэлнэ." },
+                    { id: 6, domain: 2, points: 2, text: "6. Багш яагаад “тасралтгүй суралцах эрмэлзэл”-ийг шавь нартаа өөрсдөд нь үлдээсэн бэ?", keywords: ["дотоод хүсэл", "хүн өөрөө", "хөгжих"], sampleAnswer: "Хүсэл эрмэлзлийг гаднаас хүчээр өгөх боломжгүй, хүн өөрөө ухамсарлаж байж насан туршдаа хөгждөг учраас тэр." },
+                    { id: 7, domain: 2, points: 2, text: "7. “Багшаасаа давж сэтгэх” гэдэг санааг өөрийн үгээр тайлбарлан бичнэ үү.", keywords: ["шинийг бүтээх", "хөгжүүлэх", "ахиц"], sampleAnswer: "Багшийн заасан суурь мэдлэг дээр тулгуурлан шинэ санаа нээж, илүү өндөр амжилтад хүрэхийг хэлнэ." },
+                    { id: 8, domain: 2, points: 2, text: "8. Хувилбар-11 ба Хувилбар-12-ын багш шавийн тухай санаа юугаараа онцлог вэ?", keywords: ["хүндэтгэл", "бие даан суралцах", "бүтээлч"], sampleAnswer: "Нэг нь уламжлалт хүндэтгэл, ёс суртахууны холбоог онцолсон бол нөгөө нь бие даан сэтгэх, бүтээлчээр хөгжих чадварыг онцолсон." },
+                    { id: 9, domain: 3, points: 3, text: "9. Орчин үеийн сурагчдад “загас барих аргад суралцах” нь яагаад хамгийн чухал болохыг дүгнэн бичнэ үү.", keywords: ["мэдээлэл", "бие даах", "шийдвэрлэх", "ирээдүй"], sampleAnswer: "Мэдээлэл хурдтай өөрчлөгдөж буй өнөө үед бэлэн зүйл цээжлэх бус, бие даан суралцах, асуудлыг бүтээлчээр шийдвэрлэх арга барилтай хүн л ирээдүйд амжилтад хүрнэ." }
+                ]
+            }
+        ];
+
+        // =========================================================================
+        // 2. ӨГӨГДЛИЙН БҮТЭЦ (Багшийн бүртгэсэн ба Сурагч өөрөө бүртгүүлсэн нэгдсэн сан)
+        // =========================================================================
+        const INITIAL_STUDENTS = [
+            {
+                id: "st-1",
+                className: "9А",
+                lastName: "Эрдэнэ",
+                firstName: "Анужин",
+                code: "1001",
+                source: "Багш бүртгэсэн",
+                registeredAt: "2026-12-08 09:00",
+                status: "COMPLETED", // REGISTERED | IN_PROGRESS | COMPLETED
+                variantId: "v1",
+                variantTitle: "Хувилбар-1: Зангуу өвс буюу зангуу хүн",
+                duration: "12:40",
+                totalScore: 14,
+                maxScore: 15,
+                domainScores: { 1: 4, 2: 7, 3: 3 },
+                answers: {
+                    1: "Намартаа хагдран унах үес өргөс нь үлдэж, юунд хүрсэн даруйдаа цавуу шиг наалддаг.",
+                    2: "Зангууны толгой нохойн толгой шиг зантгар харагдах учраас нохой зангуу гэж нэрлэсэн.",
+                    3: "Хэзээ ч бүтэшгүй, үр ашиггүй, хий дэмий төвөг удах ажил хийхийг хэлнэ.",
+                    4: "Улыг хатгах зангуу ургахдаа зөөлөн байдаг шиг залхай хүн хуурахдаа зөөлөн үг хэлдэг.",
+                    5: "Хачиг, шалз шиг хувцсанд шигдэж салдаггүй; зарааны өргөс шиг олон толгойтой хатгадаг.",
+                    6: "Зангуу өвс хувцас ноосонд наалдана. Зангуу хүн сэтгэл хатгаж хор балаг тарина.",
+                    7: "Өвснөөс тойрч гарч болно, харин зангуу хүнээс зайгаа барьж холдож явах хэрэгтэй.",
+                    8: "Аль аль нь гэмгүй хүнд өөрөө наалдаж салдаггүй, төвөг чирэгдэл учруулдаг.",
+                    9: "Зангуу өвс эхэндээ зөөлөн ургавч хагдрахаараа хөл хатгана. Залхай хүн эелдэг зөөлөн үгээр хуурч хор хүргэнэ. Тиймээс хүний гаднах зөөлөн дүрд хуурталгүй мөн чанарыг нь таньж болгоомжлох сургамжтай."
+                },
+                teacherNote: "Маш сайн задлан шинжилсэн байна. PISA Түвшин 6-ийн шалгуурыг бүрэн хангалаа."
+            },
+            {
+                id: "st-2",
+                className: "9А",
+                lastName: "Батболд",
+                firstName: "Тэмүүлэн",
+                code: "1002",
+                source: "Багш бүртгэсэн",
+                registeredAt: "2026-12-08 09:05",
+                status: "COMPLETED",
+                variantId: "v2",
+                variantTitle: "Хувилбар-2: Тэмээн аалз",
+                duration: "15:10",
+                totalScore: 10,
+                maxScore: 15,
+                domainScores: { 1: 4, 2: 4, 3: 2 },
+                answers: {
+                    1: "Ерийн аалзнаас том болохоор тэмээтэй адилтгасан.",
+                    2: "Хоргол, хомоол, аяга, аргийн чинээ болдог гэж дэгсдүүлдэг.",
+                    3: "Хонь тэнхэрдэггүй, таргалдаггүй.",
+                    4: "Амьтан судлагч, байгаль шинжээчид судлах ёстой.",
+                    5: "Аргийн чинээ томордог гэж дэгс ярьдаг ч цэлмэг өдөр жижиг байдаг.",
+                    6: "Хонь үргэж тогтдоггүй, мөн хонины арьс махыг хаздаг.",
+                    7: "Дэгсдүүлсэн үлгэр шиг яриа.",
+                    8: "Шинжлэх ухааны үндэстэй судлах ёстой.",
+                    9: "Аав ээж алж болохгүй гэж сургадаг, хүүхдүүд тэмээгээ хариулаарай гэж тоглодог."
+                },
+                teacherNote: "Мэдээлэл олох чадвар 100%. Харин 5-8-р даалгаварт хоёр талыг бүрэн харьцуулж дэлгэрэнгүй бичээрэй."
+            },
+            {
+                id: "st-3",
+                className: "9Б",
+                lastName: "Ганзориг",
+                firstName: "Мишээл",
+                code: "2001",
+                source: "Багш бүртгэсэн",
+                registeredAt: "2026-12-08 09:15",
+                status: "REGISTERED",
+                variantId: null,
+                variantTitle: null,
+                duration: null,
+                totalScore: null,
+                maxScore: 15,
+                domainScores: null,
+                answers: {},
+                teacherNote: ""
+            },
+            {
+                id: "st-4",
+                className: "9Б",
+                lastName: "Сүхбаатар",
+                firstName: "Номин",
+                code: "2002",
+                source: "Багш бүртгэсэн",
+                registeredAt: "2026-12-08 09:15",
+                status: "REGISTERED",
+                variantId: null,
+                variantTitle: null,
+                duration: null,
+                totalScore: null,
+                maxScore: 15,
+                domainScores: null,
+                answers: {},
+                teacherNote: ""
+            }
+        ];
+
+        // Апп төлөв (State)
+        let students = JSON.parse(localStorage.getItem('reading_students_db_v3') || localStorage.getItem('pisa_students_db_v2')) || INITIAL_STUDENTS;
+        let activeStudentId = students[0]?.id || null;
+        let selectedVariantId = VARIANTS[0].id;
+        let currentFontSize = 15;
+        let timerInterval = null;
+        let secondsElapsed = 0;
+
+        function saveStudentsDB() {
+            localStorage.setItem('reading_students_db_v3', JSON.stringify(students));
+            document.getElementById('nav-student-count').textContent = students.length;
+        }
+
+        // =========================================================================
+        // 3. УНШИХ ЧАДВАРЫН ҮНЭЛГЭЭНИЙ АЛГОРИТМ (15 ОНООНЫ ШАЛГУУР)
+        // =========================================================================
+        function getProficiencyLevel(score, maxScore = 15) {
+            const pct = Math.round((score / maxScore) * 100);
+            if (score >= 14 || pct >= 92) {
+                return { level: "Түвшин 6", badge: "Онцгой өндөр", desc: "Та нарийн төвөгтэй эхийн далд утга, зүйрлэл, адилтгалыг бүрэн тайлж, зохиолчийн үзэл санааг шүүмжлэлтэйгээр нэгтгэн дүгнэх дээд түвшний чадвартай байна." };
+            }
+            if (score >= 12 || pct >= 80) {
+                return { level: "Түвшин 5", badge: "Өндөр", desc: "Та олон мэдээллийг хооронд нь уялдуулан нэгтгэж, далд утга санаа болон хэлц үгсийн сургамжийг оновчтой тайлбарлаж чадаж байна." };
+            }
+            if (score >= 10 || pct >= 65) {
+                return { level: "Түвшин 4", badge: "Дундаас дээгүүр", desc: "Та эхийн гол санааг сайн ойлгож, шалтгаан-үр дагаврын холбоог тогтоох чадвартай байна. Гүнзгий задлан шинжлэх дадлагаа улам бататгаарай." };
+            }
+            if (score >= 8 || pct >= 50) {
+                return { level: "Түвшин 3", badge: "Дундаж", desc: "Та эхээс тодорхой баримтуудыг олж, энгийн харьцуулалт хийж чадаж байна. Харин хэлц үг, зүйр үгийн далд утгыг задлан тайлбарлахад анхаараарай." };
+            }
+            if (score >= 5 || pct >= 33) {
+                return { level: "Түвшин 2", badge: "Суурь түвшин", desc: "Унших чадварын суурь босго түвшин. Та текстэд шууд бичигдсэн мэдээллийг олж чадаж байгаа ч далд санааг нэгтгэн дүгнэхэд бэрхшээл тулгарч байна." };
+            }
+            return { level: "Түвшин 1", badge: "Анхан шат", desc: "Одоогоор зөвхөн илэрхий ганц мэдээллийг олох түвшинд байна. Эхийг цогцолбор бүрээр нь удаан, тунгаан унших дадлыг хэвшүүлээрэй." };
+        }
+
+        // =========================================================================
+        // 3. PISA ҮНЭЛГЭЭНИЙ АЛГОРИТМ (15 ОНООНЫ ШАЛГУУР)
+        // =========================================================================
+        function getPisaLevel(score, maxScore = 15) {
+            const pct = Math.round((score / maxScore) * 100);
+            if (score >= 14 || pct >= 92) {
+                return { level: "Түвшин 6", badge: "Онцгой өндөр", desc: "Та нарийн төвөгтэй эхийн далд утга, зүйрлэл, адилтгалыг бүрэн тайлж, зохиолчийн үзэл санааг шүүмжлэлтэйгээр нэгтгэн дүгнэх дээд түвшний чадвартай байна." };
+            }
+            if (score >= 12 || pct >= 80) {
+                return { level: "Түвшин 5", badge: "Өндөр", desc: "Та олон мэдээллийг хооронд нь уялдуулан нэгтгэж, далд утга санаа болон хэлц үгсийн сургамжийг оновчтой тайлбарлаж чадаж байна." };
+            }
+            if (score >= 10 || pct >= 65) {
+                return { level: "Түвшин 4", badge: "Дундаас дээгүүр", desc: "Та эхийн гол санааг сайн ойлгож, шалтгаан-үр дагаврын холбоог тогтоох чадвартай байна. Гүнзгий задлан шинжлэх дадлагаа улам бататгаарай." };
+            }
+            if (score >= 8 || pct >= 50) {
+                return { level: "Түвшин 3", badge: "Дундаж", desc: "Та эхээс тодорхой баримтуудыг олж, энгийн харьцуулалт хийж чадаж байна. Харин хэлц үг, зүйр үгийн далд утгыг задлан тайлбарлахад анхаараарай." };
+            }
+            if (score >= 5 || pct >= 33) {
+                return { level: "Түвшин 2", badge: "Суурь түвшин", desc: "PISA-ийн суурь босго түвшин. Та текстэд шууд бичигдсэн мэдээллийг олж чадаж байгаа ч далд санааг нэгтгэн дүгнэхэд бэрхшээл тулгарч байна." };
+            }
+            return { level: "Түвшин 1a / 1b", badge: "Анхан шат", desc: "Одоогоор зөвхөн илэрхий ганц мэдээллийг олох түвшинд байна. Эхийг цогцолбор бүрээр нь удаан, тунгаан унших дадлыг хэвшүүлээрэй." };
+        }
+
+        function gradeQuestion(q, userAnswer) {
+            const ans = (userAnswer || "").trim().toLowerCase();
+            if (!ans) return 0;
+
+            let matched = 0;
+            q.keywords.forEach(kw => {
+                if (ans.includes(kw.toLowerCase())) matched++;
+            });
+
+            const ratio = matched / q.keywords.length;
+            if (q.points === 1) {
+                return ratio >= 0.34 ? 1 : 0;
+            } else if (q.points === 2) {
+                if (ratio >= 0.5 && ans.length >= 15) return 2;
+                if (ratio >= 0.25) return 1;
+                return 0;
+            } else if (q.points === 3) {
+                if (ratio >= 0.55 && ans.length >= 30) return 3;
+                if (ratio >= 0.3) return 2;
+                if (ratio >= 0.15) return 1;
+                return 0;
+            }
+            return 0;
+        }
+
+        function generateRecommendations(domainScores) {
+            const recs = [];
+            const d1Pct = (domainScores[1] / 4) * 100;
+            const d2Pct = (domainScores[2] / 8) * 100;
+            const d3Pct = (domainScores[3] / 3) * 100;
+
+            if (d1Pct < 75) {
+                recs.push({
+                    title: "🔍 1. Мэдээлэл олох чадварыг сайжруулах",
+                    body: "1–4-р асуултад байгаа гол түлхүүр үгийг (жишээ нь: цаг хугацаа, нэр томьёо, шалтгаан) эх дотроос гүйлгэн хайж, тухайн өгүүлбэрийг бүтнээр нь нягталж уншаарай."
+                });
+            } else {
+                recs.push({
+                    title: "✅ 1. Мэдээлэл шүүн олох чадвар маш сайн",
+                    body: "Та эхийн шууд баримт, мэдээллийг алдаагүй хурдан олж илрүүлж байна. Энэ давуу талаа ашиглан илүү гүнзгий задлал руу шилжээрэй."
+                });
+            }
+
+            if (d2Pct < 70) {
+                recs.push({
+                    title: "🧩 2. Адилтгал ба харьцуулалт хийх",
+                    body: "5–8-р даалгаварт хоёр зүйлийн ялгаа ба төсөөг асуудаг тул хариултдаа аль аль талыг нь заавал дурдаж, 'нэг талаас..., нөгөө талаас...' гэж харьцуулан бичээрэй."
+                });
+            } else {
+                recs.push({
+                    title: "🌟 2. Ойлгох, нэгтгэн дүгнэх чадвар өндөр",
+                    body: "Та эхийн хэсгүүдийг хооронд нь харьцуулж, зохиолчийн адилтгал зүйрлэлийн цаад утгыг оновчтой тайлж чадаж байна."
+                });
+            }
+
+            if (d3Pct < 70) {
+                recs.push({
+                    title: "💡 3. Эргэцүүлэн үнэлэх (9-р даалгавар)",
+                    body: "9-р даалгавар 3 оноотой тул: 1) Эхийн бодит баримт, 2) Шалтгаан-үр дагавар эсвэл хүний зан чанар, 3) Гол сургамж гэсэн 3 хэсгээр дэлгэрүүлж бичээрэй."
+                });
+            } else {
+                recs.push({
+                    title: "🏆 3. Шүүмжлэлт сэтгэлгээ маш сайн",
+                    body: "Та эхийн гол сургамж, далд утга санааг гүнзгий эргэцүүлэн үнэлж, оновчтой дүгнэлт хийх чадварыг сайн эзэмшсэн байна."
+                });
+            }
+            return recs;
+        }
+
+        // =========================================================================
+        // 4. СУРАГЧИЙН БҮРТГЭЛ БА СОРИЛЫН ҮЙЛ ЯВЦ
+        // =========================================================================
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === "error" ? "bg-rose-600 text-white" : (type === "success" ? "bg-emerald-700 text-white" : "bg-slate-800 text-white");
+            toast.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium fade-in`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        function switchStudentAuthTab(tab) {
+            const btnEx = document.getElementById('auth-tab-existing');
+            const btnReg = document.getElementById('auth-tab-register');
+            const panEx = document.getElementById('auth-panel-existing');
+            const panReg = document.getElementById('auth-panel-register');
+
+            if (tab === 'existing') {
+                btnEx.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm transition";
+                btnReg.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+                panEx.classList.remove('hidden');
+                panReg.classList.add('hidden');
+            } else {
+                btnReg.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm transition";
+                btnEx.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+                panReg.classList.remove('hidden');
+                panEx.classList.add('hidden');
+            }
+        }
+
+        function initStudentSelectors() {
+            const classes = [...new Set(students.map(s => s.className))].sort();
+            const classSelect = document.getElementById('login-class-select');
+            if (classes.length === 0) {
+                classSelect.innerHTML = `<option value="">Бүртгэлтэй анги алга — Шинээр бүртгүүлнэ үү</option>`;
+                document.getElementById('login-student-select').innerHTML = `<option value="">Сурагч алга</option>`;
+                return;
+            }
+            classSelect.innerHTML = classes.map(c => `<option value="${c}">${c} анги</option>`).join('');
+            populateStudentDropdown();
+        }
+
+        function populateStudentDropdown() {
+            const selectedClass = document.getElementById('login-class-select').value;
+            const filtered = students.filter(s => s.className === selectedClass);
+            const stSelect = document.getElementById('login-student-select');
+
+            if (filtered.length === 0) {
+                stSelect.innerHTML = `<option value="">Энэ ангид бүртгэлтэй сурагч алга</option>`;
+                activeStudentId = null;
+                updateReadySummary();
+                return;
+            }
+
+            stSelect.innerHTML = filtered.map(s => {
+                const statusTxt = s.status === 'COMPLETED' ? `✓ Дуусгасан (${s.totalScore}/15)` : '• Бэлэн';
+                return `<option value="${s.id}">${s.lastName} ${s.firstName} ${s.code ? `[Код: ${s.code}]` : ''} — ${statusTxt}</option>`;
+            }).join('');
+
+            activeStudentId = stSelect.value;
+            onSelectExistingStudent();
+        }
+
+        function onSelectExistingStudent() {
+            activeStudentId = document.getElementById('login-student-select').value;
+            const st = students.find(s => s.id === activeStudentId);
+            const banner = document.getElementById('selected-student-banner');
+            if (st) {
+                banner.classList.remove('hidden');
+                banner.innerHTML = `
+                    <span>Сонгогдсон: <strong>${st.className} анги — ${st.lastName} ${st.firstName}</strong> (${st.source})</span>
+                    <span class="font-semibold">${st.status === 'COMPLETED' ? `Өмнөх оноо: ${st.totalScore}/15` : 'Сорил өгөхөд бэлэн'}</span>
+                `;
+            } else {
+                banner.classList.add('hidden');
+            }
+            updateReadySummary();
+        }
+
+        // Сурагч өөрөө шинээр бүртгүүлэх -> Багшийн самбарт шууд харагдана
+        function registerNewStudentAndSelect() {
+            const className = document.getElementById('reg-class').value;
+            const lastName = document.getElementById('reg-lastname').value.trim();
+            const firstName = document.getElementById('reg-firstname').value.trim();
+            const code = document.getElementById('reg-code').value.trim();
+
+            if (!lastName || !firstName) {
+                showToast("Овог болон өөрийн нэрээ заавал оруулна уу!", "error");
+                return;
+            }
+
+            const newStudent = {
+                id: "st-" + Date.now(),
+                className,
+                lastName,
+                firstName,
+                code: code || String(Math.floor(1000 + Math.random() * 9000)),
+                source: "Сурагч өөрөө бүртгүүлсэн",
+                registeredAt: new Date().toLocaleString('mn-MN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                status: "REGISTERED",
+                variantId: null,
+                variantTitle: null,
+                duration: null,
+                totalScore: null,
+                maxScore: 15,
+                domainScores: null,
+                answers: {},
+                teacherNote: ""
+            };
+
+            students.unshift(newStudent);
+            saveStudentsDB();
+
+            // Форм цэвэрлэх ба жагсаалтад сонгох
+            document.getElementById('reg-lastname').value = "";
+            document.getElementById('reg-firstname').value = "";
+            document.getElementById('reg-code').value = "";
+
+            switchStudentAuthTab('existing');
+            initStudentSelectors();
+            document.getElementById('login-class-select').value = className;
+            populateStudentDropdown();
+            document.getElementById('login-student-select').value = newStudent.id;
+            onSelectExistingStudent();
+
+            showToast(`${lastName} ${firstName} амжилттай бүртгэгдэж, багшийн самбарт харагдлаа!`, "success");
+        }
+
+        function renderVariantCards() {
+            const grid = document.getElementById('variant-selector-grid');
+            grid.innerHTML = VARIANTS.map(v => {
+                const isSelected = v.id === selectedVariantId;
+                return `
+                    <div onclick="selectVariant('${v.id}')" class="cursor-pointer rounded-xl p-3.5 border-2 transition-all ${isSelected ? 'border-emerald-600 bg-emerald-50/70 shadow-sm' : 'border-slate-200 hover:border-emerald-300 bg-white'}">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isSelected ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">${v.badge}</span>
+                            <span class="text-[11px] text-slate-400 font-semibold">9 даалгавар • 15 оноо</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 text-xs sm:text-sm line-clamp-1">${v.title}</h4>
+                        <div class="text-[11px] text-slate-500 mt-1">${v.author}</div>
+                    </div>
+                `;
+            }).join('');
+            updateReadySummary();
+        }
+
+        function selectVariant(id) {
+            selectedVariantId = id;
+            renderVariantCards();
+        }
+
+        function updateReadySummary() {
+            const st = students.find(s => s.id === activeStudentId);
+            const v = VARIANTS.find(item => item.id === selectedVariantId);
+            document.getElementById('ready-student-label').textContent = st ? `${st.className} — ${st.lastName} ${st.firstName}` : "Сонгоогүй байна";
+            document.getElementById('ready-variant-label').textContent = v ? `${v.badge}: ${v.title}` : "";
+        }
+
+        function startQuiz() {
+            const st = students.find(s => s.id === activeStudentId);
+            if (!st) {
+                showToast("Эхлээд нэрээ сонгох эсвэл шинээр бүртгүүлнэ үү!", "error");
+                return;
+            }
+            const variant = VARIANTS.find(v => v.id === selectedVariantId);
+
+            // Сурагчийн төлөвийг "Сорил өгч байна" болгож багшид шууд харуулах
+            st.status = "IN_PROGRESS";
+            st.variantId = variant.id;
+            st.variantTitle = `${variant.badge}: ${variant.title}`;
+            saveStudentsDB();
+
+            document.getElementById('student-setup-card').classList.add('hidden');
+            document.getElementById('student-result-view').classList.add('hidden');
+            document.getElementById('student-quiz-workspace').classList.remove('hidden');
+
+            document.getElementById('active-variant-badge').textContent = variant.badge;
+            document.getElementById('active-variant-title').textContent = variant.title;
+            document.getElementById('display-student-info').textContent = `${st.className} анги • ${st.lastName} ${st.firstName}`;
+            document.getElementById('reading-title').textContent = variant.title;
+            document.getElementById('text-author').textContent = variant.author;
+
+            document.getElementById('reading-body').innerHTML = variant.paragraphs.map((p, idx) => `
+                <p class="indent-6"><span class="text-xs font-sans font-bold text-amber-700/60 mr-1">[${idx + 1}]</span>${p}</p>
+            `).join('');
+
+            renderQuestions(variant);
+            startTimer();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderQuestions(variant) {
+            const container = document.getElementById('questions-container');
+            const domainBadges = {
+                1: { label: "1. Мэдээлэл олох / шууд баримт ялгах", cls: "bg-blue-50 text-blue-700 border-blue-200" },
+                2: { label: "2. Ойлгох ба нэгтгэн дүгнэх", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+                3: { label: "3. Эргэцүүлэн үнэлэх ба дүгнэлт хийх", cls: "bg-purple-50 text-purple-700 border-purple-200" }
+            };
+
+            container.innerHTML = variant.questions.map(q => {
+                const db = domainBadges[q.domain];
+                return `
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-slate-300 transition">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${db.cls}">${db.label}</span>
+                            <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-md">${q.points} оноо</span>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-900 leading-snug mb-3">${q.text}</p>
+                        <textarea id="ans-q-${q.id}" oninput="updateAnsweredCount(${variant.questions.length})" rows="${q.points === 3 ? 3 : 2}" placeholder="Эхээс задлан шинжилж хариултаа энд бичнэ үү..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm bg-slate-50 focus:bg-white transition"></textarea>
+                    </div>
+                `;
+            }).join('');
+
+            updateAnsweredCount(variant.questions.length);
+        }
+
+        function updateAnsweredCount(total) {
+            let filled = 0;
+            for (let i = 1; i <= total; i++) {
+                const el = document.getElementById(`ans-q-${i}`);
+                if (el && el.value.trim().length > 0) filled++;
+            }
+            document.getElementById('answered-counter').textContent = `${filled} / ${total} бөглөсөн`;
+        }
+
+        function changeFontSize(delta) {
+            currentFontSize = Math.min(20, Math.max(13, currentFontSize + delta));
+            document.getElementById('reading-body').style.fontSize = `${currentFontSize}px`;
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            secondsElapsed = 0;
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+                const secs = String(secondsElapsed % 60).padStart(2, '0');
+                document.getElementById('quiz-timer').textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function backToSetup() {
+            clearInterval(timerInterval);
+            document.getElementById('student-quiz-workspace').classList.add('hidden');
+            document.getElementById('student-result-view').classList.add('hidden');
+            document.getElementById('student-setup-card').classList.remove('hidden');
+            populateStudentDropdown();
+        }
+
+        function submitQuiz() {
+            const st = students.find(s => s.id === activeStudentId);
+            const variant = VARIANTS.find(v => v.id === selectedVariantId);
+            clearInterval(timerInterval);
+
+            let totalScore = 0;
+            const domainScores = { 1: 0, 2: 0, 3: 0 };
+            const userAnswers = {};
+            const breakdownHTML = [];
+
+            variant.questions.forEach(q => {
+                const val = document.getElementById(`ans-q-${q.id}`).value;
+                userAnswers[q.id] = val;
+                const earned = gradeQuestion(q, val);
+
+                totalScore += earned;
+                domainScores[q.domain] += earned;
+
+                const isFull = earned === q.points;
+                const isPartial = earned > 0 && earned < q.points;
+                const statusBadge = isFull
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Бүрэн зөв (${earned}/${q.points})</span>`
+                    : (isPartial
+                        ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Дутуу (${earned}/${q.points})</span>`
+                        : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Алдсан (0/${q.points})</span>`);
+
+                breakdownHTML.push(`
+                    <div class="p-4 rounded-2xl border ${isFull ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200 bg-slate-50/50'}">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <span class="font-bold text-sm text-slate-900">${q.text}</span>
+                            ${statusBadge}
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs mt-3">
+                            <div class="p-3 rounded-xl bg-white border border-slate-200">
+                                <div class="font-bold text-slate-400 uppercase mb-1">Таны хариулт:</div>
+                                <p class="text-slate-800">${val.trim() ? val : '<em class="text-rose-500">Хариулт бичээгүй</em>'}</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                                <div class="font-bold text-emerald-800 uppercase mb-1">Жишиг хариулт (Номын түлхүүр):</div>
+                                <p class="text-emerald-950">${q.sampleAnswer}</p>
+                            </div>
+                        </div>
+                    </div>
+                `);
+            });
+
+            const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+            const secs = String(secondsElapsed % 60).padStart(2, '0');
+            const percentage = Math.round((totalScore / 15) * 100);
+            const proficiency = getProficiencyLevel(totalScore, 15);
+            const recs = generateRecommendations(domainScores);
+
+            // Сурагчийн бүртгэлийг шинэчлэх (Багшийн хяналтын самбарт шууд харагдана)
+            if (st) {
+                st.status = "COMPLETED";
+                st.variantId = variant.id;
+                st.variantTitle = `${variant.badge}: ${variant.title}`;
+                st.duration = `${mins}:${secs}`;
+                st.totalScore = totalScore;
+                st.maxScore = 15;
+                st.domainScores = domainScores;
+                st.answers = userAnswers;
+                st.completedAt = new Date().toLocaleString('mn-MN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+                saveStudentsDB();
+            }
+
+            // Үр дүнгийн дэлгэцийг харуулах
+            document.getElementById('student-quiz-workspace').classList.add('hidden');
+            document.getElementById('student-result-view').classList.remove('hidden');
+
+            document.getElementById('res-student-name').textContent = `${st.lastName} ${st.firstName}`;
+            document.getElementById('res-variant-meta').textContent = `${st.className} анги • ${variant.badge}: ${variant.title} • Хугацаа: ${mins}:${secs}`;
+            document.getElementById('res-total-score').textContent = totalScore;
+            document.getElementById('res-percentage').textContent = `Гүйцэтгэл: ${percentage}%`;
+            document.getElementById('res-proficiency-level').textContent = proficiency.level;
+            document.getElementById('res-proficiency-label').textContent = proficiency.badge;
+            document.getElementById('res-level-desc').textContent = proficiency.desc;
+
+            const maxMap = { 1: 4, 2: 8, 3: 3 };
+            [1, 2, 3].forEach(d => {
+                const sc = domainScores[d];
+                const mx = maxMap[d];
+                const pct = Math.round((sc / mx) * 100);
+                document.getElementById(`res-cat${d}-score`).textContent = `${sc}/${mx} (${pct}%)`;
+                document.getElementById(`res-cat${d}-bar`).style.width = `${pct}%`;
+            });
+
+            document.getElementById('res-recommendations-list').innerHTML = recs.map(r => `
+                <div class="bg-white p-4 rounded-xl border border-amber-200/80 shadow-sm">
+                    <div class="font-bold text-xs text-slate-900 mb-1">${r.title}</div>
+                    <p class="text-xs text-slate-600 leading-relaxed">${r.body}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('res-detailed-breakdown').innerHTML = breakdownHTML.join('');
+            showToast("Сорил амжилттай дүгнэгдэж, багшийн хяналтын самбарт шинэчлэгдлээ!", "success");
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetAndRetake() {
+            document.getElementById('student-result-view').classList.add('hidden');
+            document.getElementById('student-setup-card').classList.remove('hidden');
+            populateStudentDropdown();
+        }
+
+        // =========================================================================
+        // 5. БАГШИЙН ХЯНАЛТЫН САМБАР БА СУРАГЧ БҮРТГЭХ СИСТЕМ
+        // =========================================================================
+        function switchMode(mode) {
+            const stView = document.getElementById('student-view');
+            const tcView = document.getElementById('teacher-view');
+            const btnSt = document.getElementById('btn-student-mode');
+            const btnTc = document.getElementById('btn-teacher-mode');
+
+            if (mode === 'student') {
+                stView.classList.remove('hidden');
+                tcView.classList.add('hidden');
+                btnSt.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow";
+                btnTc.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5";
+                initStudentSelectors();
+            } else {
+                stView.classList.add('hidden');
+                tcView.classList.remove('hidden');
+                btnTc.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow flex items-center gap-1.5";
+                btnSt.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white";
+                renderTeacherDashboard();
+            }
+        }
+
+        function switchTeacherTab(tab) {
+            ['students', 'register', 'analytics'].forEach(t => {
+                document.getElementById(`teacher-panel-${t}`).classList.add('hidden');
+                document.getElementById(`ttab-${t}`).className = "px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800";
+            });
+            document.getElementById(`teacher-panel-${tab}`).classList.remove('hidden');
+            document.getElementById(`ttab-${tab}`).className = "px-4 py-2.5 text-sm font-bold border-b-2 border-emerald-600 text-emerald-700";
+
+            if (tab === 'students') renderTeacherDashboard();
+            if (tab === 'analytics') renderTeacherAnalytics();
+        }
+
+        // Багш нэг сурагч нэмэх
+        function teacherAddSingleStudent() {
+            const className = document.getElementById('t-add-class').value;
+            const lastName = document.getElementById('t-add-lastname').value.trim();
+            const firstName = document.getElementById('t-add-firstname').value.trim();
+            const code = document.getElementById('t-add-code').value.trim();
+
+            if (!lastName || !firstName) {
+                showToast("Сурагчийн овог, нэрийг оруулна уу!", "error");
+                return;
+            }
+
+            students.unshift({
+                id: "st-" + Date.now(),
+                className,
+                lastName,
+                firstName,
+                code: code || String(Math.floor(1000 + Math.random() * 9000)),
+                source: "Багш бүртгэсэн",
+                registeredAt: new Date().toLocaleString('mn-MN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                status: "REGISTERED",
+                variantId: null,
+                variantTitle: null,
+                duration: null,
+                totalScore: null,
+                maxScore: 15,
+                domainScores: null,
+                answers: {},
+                teacherNote: ""
+            });
+
+            saveStudentsDB();
+            document.getElementById('t-add-lastname').value = "";
+            document.getElementById('t-add-firstname').value = "";
+            document.getElementById('t-add-code').value = "";
+            showToast(`${className} ангийн ${lastName} ${firstName} бүртгэгдлээ!`, "success");
+            switchTeacherTab('students');
+        }
+
+        // Багш олон сурагчийг Excel/Word-оос бөөнөөр хуулж оруулах
+        function teacherBulkAddStudents() {
+            const className = document.getElementById('t-bulk-class').value;
+            const rawText = document.getElementById('t-bulk-textarea').value.trim();
+            if (!rawText) {
+                showToast("Сурагчдын нэрсийн жагсаалтыг хуулж оруулна уу!", "error");
+                return;
+            }
+
+            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+            let addedCount = 0;
+
+            lines.forEach((line, idx) => {
+                // Таслал, Tab эсвэл хоосон зайгаар салгах
+                const parts = line.split(/[\t,]+|\s+/).filter(Boolean);
+                if (parts.length >= 2) {
+                    const lastName = parts[0];
+                    const firstName = parts[1];
+                    const code = parts[2] || String(1000 + students.length + idx + 1);
+                    students.unshift({
+                        id: "st-" + Date.now() + "-" + idx,
+                        className,
+                        lastName,
+                        firstName,
+                        code,
+                        source: "Багш бөөнөөр бүртгэсэн",
+                        registeredAt: new Date().toLocaleString('mn-MN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                        status: "REGISTERED",
+                        variantId: null,
+                        variantTitle: null,
+                        duration: null,
+                        totalScore: null,
+                        maxScore: 15,
+                        domainScores: null,
+                        answers: {},
+                        teacherNote: ""
+                    });
+                    addedCount++;
+                }
+            });
+
+            if (addedCount === 0) {
+                showToast("Формат буруу байна. Мөр бүрт 'Овог Нэр' гэж бичнэ үү.", "error");
+                return;
+            }
+
+            saveStudentsDB();
+            document.getElementById('t-bulk-textarea').value = "";
+            showToast(`${className} ангид ${addedCount} сурагч амжилттай бүртгэгдлээ!`, "success");
+            switchTeacherTab('students');
+        }
+
+        function deleteStudent(id) {
+            students = students.filter(s => s.id !== id);
+            saveStudentsDB();
+            renderTeacherDashboard();
+            showToast("Сурагчийн бүртгэл устгагдлаа.");
+        }
+
+        function renderTeacherDashboard() {
+            const classFilter = document.getElementById('filter-class').value;
+            const statusFilter = document.getElementById('filter-status').value;
+
+            let filtered = students;
+            if (classFilter !== "ALL") filtered = filtered.filter(s => s.className === classFilter);
+            if (statusFilter !== "ALL") filtered = filtered.filter(s => s.status === statusFilter);
+
+            const completed = filtered.filter(s => s.status === "COMPLETED");
+
+            // Статистик картууд
+            document.getElementById('stat-total-students').textContent = `${filtered.length} сурагч`;
+            document.getElementById('stat-completed-count').textContent = `${completed.length} сорил дуусгасан`;
+
+            if (completed.length > 0) {
+                const avgSc = (completed.reduce((a, s) => a + s.totalScore, 0) / completed.length).toFixed(1);
+                const avgPct = Math.round((completed.reduce((a, s) => a + (s.totalScore / 15) * 100, 0) / completed.length));
+                const avgLevel = getProficiencyLevel(parseFloat(avgSc), 15).level;
+
+                document.getElementById('stat-avg-score').textContent = `${avgSc} / 15`;
+                document.getElementById('stat-avg-percent').textContent = `Дундаж гүйцэтгэл: ${avgPct}%`;
+                document.getElementById('stat-avg-level').textContent = avgLevel;
+
+                const d1Avg = completed.reduce((a, s) => a + s.domainScores[1], 0) / (completed.length * 4);
+                const d2Avg = completed.reduce((a, s) => a + s.domainScores[2], 0) / (completed.length * 8);
+                const d3Avg = completed.reduce((a, s) => a + s.domainScores[3], 0) / (completed.length * 3);
+                const arr = [
+                    { name: "Мэдээлэл олох / шууд баримт ялгах", val: d1Avg },
+                    { name: "Ойлгох ба нэгтгэн дүгнэх", val: d2Avg },
+                    { name: "Эргэцүүлэн үнэлэх ба дүгнэлт хийх", val: d3Avg }
+                ].sort((a, b) => a.val - b.val);
+                document.getElementById('stat-weakest-domain').textContent = arr[0].name;
+            } else {
+                document.getElementById('stat-avg-score').textContent = "0.0 / 15";
+                document.getElementById('stat-avg-percent').textContent = "Сорил дуусгасан сурагч хараахан алга";
+                document.getElementById('stat-avg-level').textContent = "—";
+            }
+
+            // Хүснэгт дүүргэх
+            const tbody = document.getElementById('teacher-students-tbody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-sm">Сонгосон шүүлтүүрт тохирох сурагч олдсонгүй.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(s => {
+                const isSelfReg = s.source.includes("өөрөө");
+                const sourceBadge = isSelfReg
+                    ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">✨ Өөрөө бүртгүүлсэн</span>`
+                    : `<span class="ml-1.5 text-[10px] text-slate-400">[Код: ${s.code}]</span>`;
+
+                let statusBadge = "";
+                if (s.status === "COMPLETED") {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">✓ Дуусгасан</span>`;
+                } else if (s.status === "IN_PROGRESS") {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 animate-pulse">⏳ Сорил өгч байна</span>`;
+                } else {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">• Бүртгүүлсэн</span>`;
+                }
+
+                const scoreCell = s.status === "COMPLETED"
+                    ? `<strong class="text-slate-900">${s.totalScore}/15</strong> <span class="text-xs text-slate-400">(${Math.round((s.totalScore/15)*100)}%)</span>`
+                    : `<span class="text-slate-400 text-xs">—</span>`;
+
+                const levelCell = s.status === "COMPLETED"
+                    ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-amber-300">${getProficiencyLevel(s.totalScore, 15).level}</span>`
+                    : `<span class="text-slate-400 text-xs">—</span>`;
+
+                const domainCell = s.status === "COMPLETED" && s.domainScores
+                    ? `<span class="text-xs font-mono"><strong class="text-blue-700">${s.domainScores[1]}</strong>/4 • <strong class="text-emerald-700">${s.domainScores[2]}</strong>/8 • <strong class="text-purple-700">${s.domainScores[3]}</strong>/3</span>`
+                    : `<span class="text-slate-400 text-xs">—</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-3 font-bold text-slate-700">${s.className}</td>
+                        <td class="py-3.5 px-3">
+                            <span class="font-bold text-slate-900">${s.lastName} ${s.firstName}</span>
+                            ${sourceBadge}
+                            <div class="text-[11px] text-slate-400">Бүртгэсэн: ${s.registeredAt}</div>
+                        </td>
+                        <td class="py-3.5 px-3">${statusBadge}</td>
+                        <td class="py-3.5 px-3 text-xs text-slate-600">${s.variantTitle || '<span class="text-slate-400">Сонгоогүй</span>'}</td>
+                        <td class="py-3.5 px-3">${scoreCell}</td>
+                        <td class="py-3.5 px-3">${levelCell}</td>
+                        <td class="py-3.5 px-3">${domainCell}</td>
+                        <td class="py-3.5 px-3 text-right space-x-1">
+                            ${s.status === "COMPLETED" ? `<button onclick="openStudentDetail('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs">Хянах</button>` : ''}
+                            <button onclick="deleteStudent('${s.id}')" class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs" title="Устгах">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderTeacherAnalytics() {
+            const completed = students.filter(s => s.status === "COMPLETED");
+            const levels = ["Түвшин 6", "Түвшин 5", "Түвшин 4", "Түвшин 3", "Түвшин 2", "Түвшин 1"];
+            const counts = {};
+            levels.forEach(l => counts[l] = 0);
+
+            completed.forEach(s => {
+                const lvl = getProficiencyLevel(s.totalScore, 15).level;
+                if (counts[lvl] !== undefined) counts[lvl]++;
+            });
+
+            const total = completed.length || 1;
+            document.getElementById('proficiency-distribution-bars').innerHTML = levels.map(lvl => {
+                const cnt = counts[lvl];
+                const pct = completed.length ? Math.round((cnt / total) * 100) : 0;
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1">
+                            <span class="text-slate-700">${lvl}</span>
+                            <span class="text-slate-900">${cnt} сурагч (${pct}%)</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-2.5">
+                            <div class="bg-navy-800 h-2.5 rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const domains = [
+                { id: 1, name: "1. Мэдээлэл олох / шууд баримт ялгах (4 оноо)", max: 4, color: "bg-blue-600", desc: "1–4-р даалгавар: Эхийн шууд баримт, нэр томьёог олох." },
+                { id: 2, name: "2. Ойлгох ба нэгтгэн дүгнэх (8 оноо)", max: 8, color: "bg-emerald-600", desc: "5–8-р даалгавар: Адилтгал, зүйрлэл, харьцуулалт хийх." },
+                { id: 3, name: "3. Эргэцүүлэн үнэлэх ба дүгнэлт хийх (3 оноо)", max: 3, color: "bg-purple-600", desc: "9-р даалгавар: Далд санаа, зүйр үгийн сургамжийг задлах." }
+            ];
+
+            document.getElementById('domain-analytics-cards').innerHTML = domains.map(dom => {
+                const sumSc = completed.reduce((a, s) => a + (s.domainScores[dom.id] || 0), 0);
+                const sumMx = completed.length * dom.max || 1;
+                const pct = completed.length ? Math.round((sumSc / sumMx) * 100) : 0;
+                return `
+                    <div class="bg-white p-4 rounded-xl border border-slate-200">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-bold text-slate-900">${dom.name}</span>
+                            <span class="text-sm font-extrabold text-slate-900">${pct}%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2.5 mb-2">
+                            <div class="${dom.color} h-2.5 rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                        <p class="text-xs text-slate-500">${dom.desc}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openStudentDetail(stId) {
+            const st = students.find(s => s.id === stId);
+            if (!st) return;
+            const variant = VARIANTS.find(v => v.id === st.variantId) || VARIANTS[0];
+
+            document.getElementById('modal-st-name').textContent = `${st.className} анги — ${st.lastName} ${st.firstName}`;
+            document.getElementById('modal-st-meta').textContent = `${st.variantTitle} • Нийт оноо: ${st.totalScore}/15 (${getProficiencyLevel(st.totalScore, 15).level}) • Хугацаа: ${st.duration}`;
+
+            document.getElementById('modal-st-body').innerHTML = `
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                    <label class="block text-xs font-bold text-amber-900 uppercase mb-1.5">Багшийн дүгнэлт, зөвлөмж бичих:</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="teacher-note-input" value="${st.teacherNote || ''}" placeholder="Сурагчид зориулсан багшийн зөвлөмж..." class="flex-grow px-3 py-2 rounded-lg border border-amber-300 text-xs bg-white">
+                        <button onclick="saveTeacherNote('${st.id}')" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg">Хадгалах</button>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    ${variant.questions.map(q => {
+                        const stAns = st.answers[q.id] || "";
+                        const sc = gradeQuestion(q, stAns);
+                        return `
+                            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                                <div class="flex justify-between font-bold text-slate-800 mb-1">
+                                    <span>${q.text}</span>
+                                    <span class="text-emerald-700">${sc} / ${q.points} оноо</span>
+                                </div>
+                                <p class="text-slate-700 bg-white p-2 rounded-lg border border-slate-200 mb-1.5"><strong>Сурагч:</strong> ${stAns || '<em>Хариулаагүй</em>'}</p>
+                                <p class="text-emerald-900"><strong>Жишиг хариулт:</strong> ${q.sampleAnswer}</p>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            document.getElementById('student-detail-modal').classList.remove('hidden');
+        }
+
+        function saveTeacherNote(stId) {
+            const st = students.find(s => s.id === stId);
+            if (st) {
+                st.teacherNote = document.getElementById('teacher-note-input').value;
+                saveStudentsDB();
+                showToast("Багшийн зөвлөмж хадгалагдлаа!", "success");
+            }
+        }
+
+        function closeStudentModal() {
+            document.getElementById('student-detail-modal').classList.add('hidden');
+        }
+
+        // Excel / CSV тайлан татах
+        function exportCSV() {
+            const headers = ["Анги", "Овог", "Нэр", "Бүртгэлийн хэлбэр", "Төлөв", "Хувилбар", "Нийт оноо (15)", "Гүйцэтгэлийн түвшин", "Мэдээлэл олох (4)", "Ойлгох нэгтгэх (8)", "Эргэцүүлэн үнэлэх (3)"];
+            const rows = students.map(s => {
+                const lvl = s.status === "COMPLETED" ? getProficiencyLevel(s.totalScore, 15).level : "-";
+                return [
+                    s.className,
+                    s.lastName,
+                    s.firstName,
+                    s.source,
+                    s.status === "COMPLETED" ? "Дуусгасан" : (s.status === "IN_PROGRESS" ? "Сорил өгч байна" : "Бүртгүүлсэн"),
+                    s.variantTitle || "-",
+                    s.status === "COMPLETED" ? s.totalScore : "-",
+                    lvl,
+                    s.domainScores ? s.domainScores[1] : "-",
+                    s.domainScores ? s.domainScores[2] : "-",
+                    s.domainScores ? s.domainScores[3] : "-"
+                ].map(v => `"${v}"`).join(",");
+            });
+
+            const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Unshih_Chadvar_Tailan_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Excel / CSV тайлан татагдлаа!", "success");
+        }
+
+        function toggleCriteriaModal(show) {
+            const modal = document.getElementById('criteria-info-modal');
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        // Апп эхлүүлэх
+        window.onload = function() {
+            saveStudentsDB();
+            initStudentSelectors();
+            renderVariantCards();
+            renderTeacherDashboard();
+        };
+    </script>
+</body>
+</html>
